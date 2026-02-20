@@ -20,6 +20,9 @@ app.use(cors());
 app.use(express.json());
 
 
+// Routes
+app.use('/api/companies', require('./routes/companies'));
+
 // Test Route
 app.get("/", (req, res) => {
   res.json({ message: "API is running" });
