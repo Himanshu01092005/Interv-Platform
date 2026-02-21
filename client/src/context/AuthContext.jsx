@@ -1,0 +1,65 @@
+import { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
+
+// 1. Create the context
+const AuthContext = createContext();
+
+// 2. Custom hook — use this to access auth anywhere
+export const useAuth = () => useContext(AuthContext);
+
+// 3. Provider component — wraps the entire app
+export const AuthProvider = ({ children }) => {
+    const [user, setUser] = useState(null);
+    const [token, setToken] = useState(localStorage.getItem('token'));
+    const [loading, setLoading] = useState(true);
+
+    // On app load: if there's a token in localStorage, fetch the user
+    useEffect(() => {
+        const loadUser = async () => {
+            if (token) {
+                try {
+                    const res = await axios.get('http://localhost:5000/api/auth/me', {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    setUser(res.data);
+                } catch (err) {
+                    console.error('Token expired or invalid');
+                    localStorage.removeItem('token');
+                    setToken(null);
+                    setUser(null);
+                }
+            }
+            setLoading(false);
+        };
+        loadUser();
+    }, [token]);
+
+    // Login: save token + user
+    const login = (newToken, userData) => {
+        localStorage.setItem('token', newToken);
+        setToken(newToken);
+        setUser(userData);
+    };
+
+    // Logout: clear everything
+    const logout = () => {
+        localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+    };
+
+    return (
+        <AuthContext.Provider
+            value={{
+                user,
+                token,
+                isAuthenticated: !!user,
+                loading,
+                login,
+                logout,
+            }}
+        >
+            {children}
+        </AuthContext.Provider>
+    );
+};

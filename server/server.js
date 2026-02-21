@@ -21,9 +21,11 @@ app.use(express.json());
 
 
 // Routes
+app.use('/api/auth', require('./routes/auth'));
 app.use('/api/companies', require('./routes/companies'));
 app.use('/api/rounds', require('./routes/rounds'));
 app.use('/api/results', require('./routes/results'));
+app.use('/api/payments', require('./routes/payments'));
 
 // Test Route
 app.get("/", (req, res) => {

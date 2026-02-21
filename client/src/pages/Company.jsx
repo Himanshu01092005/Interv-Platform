@@ -2,36 +2,6 @@ import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 
-// // Dummy data (later you'll fetch this from the API)
-// const dummyCompany = {
-//     _id: '1',
-//     name: 'Samsung R&D',
-//     logo: 'https://cdn.worldvectorlogo.com/logos/samsung-8.svg',
-//     description:
-//         'Samsung R&D Institute India is a premier research and development center focused on cutting-edge technology innovations in mobile, AI, and semiconductor domains.',
-//     visiting_ymca: true,
-//     rounds: [
-//         {
-//             _id: 'r1',
-//             round_order: 1,
-//             round_type: 'aptitude',
-//             resources: [
-//                 { title: 'Aptitude Preparation Guide', link: 'https://www.indiabix.com/' },
-//                 { title: 'Quantitative Aptitude by RS Aggarwal', link: '#' },
-//             ],
-//         },
-//         {
-//             _id: 'r2',
-//             round_order: 2,
-//             round_type: 'dsa',
-//             resources: [
-//                 { title: 'Striver SDE Sheet', link: 'https://takeuforward.org/' },
-//                 { title: 'NeetCode 150', link: 'https://neetcode.io/practice' },
-//             ],
-//         },
-//     ],
-// };
-
 // Maps round_type to a nice label and emoji
 const roundLabels = {
     aptitude: { label: 'Aptitude Test', emoji: '🧠' },
@@ -43,6 +13,8 @@ const roundLabels = {
 const Company = () => {
     const { id } = useParams();
     const [company, setCompany] = useState(null);
+    const [credits, setCredits] = useState(0);          // interview credits
+    const [payingRoundId, setPayingRoundId] = useState(null); // loading state for pay button
 
     useEffect(() => {
         axios.get(`http://localhost:5000/api/companies/${id}`)
@@ -53,6 +25,79 @@ const Company = () => {
                 console.error('Error fetching company:', err);
             });
     }, [id]);
+
+    // ===== Razorpay Payment Flow =====
+    const handleBuyInterview = async (roundId) => {
+        setPayingRoundId(roundId);
+
+        try {
+            // Step 1: Create order on your backend
+            const { data } = await axios.post('http://localhost:5000/api/payments/create-order', {
+                amount: 1,   // ₹9
+            });
+
+            // Step 2: Open Razorpay checkout modal
+            const options = {
+                key: import.meta.env.VITE_RAZORPAY_KEY_ID,   // public key from .env
+                amount: data.amount,
+                currency: data.currency,
+                name: 'Interv Platform',
+                description: 'Buy 1 AI Interview Credit',
+                order_id: data.order_id,
+
+                // Step 3: On successful payment → verify on backend
+                handler: async function (response) {
+                    console.log('Payment response:', response);
+
+                    try {
+                        // Send the 3 values to your backend for verification
+                        const verifyRes = await axios.post('http://localhost:5000/api/payments/verify', {
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature,
+                        });
+
+                        if (verifyRes.data.verified) {
+                            // ✅ Server confirmed payment is legit
+                            setCredits((prev) => prev + 1);
+                            alert('🎉 Payment verified! You now have an interview credit.');
+                        } else {
+                            alert('⚠️ Payment could not be verified. Please contact support.');
+                        }
+                    } catch (err) {
+                        console.error('Verification failed:', err);
+                        alert('⚠️ Payment verification failed. Please contact support.');
+                    }
+                },
+
+                prefill: {
+                    name: 'Student',
+                    email: 'student@example.com',
+                },
+                theme: {
+                    color: '#3B82F6',
+                },
+                modal: {
+                    ondismiss: function () {
+                        setPayingRoundId(null);
+                    },
+                },
+            };
+
+            const rzp = new window.Razorpay(options);
+            rzp.on('payment.failed', function (response) {
+                console.error('Payment failed:', response.error);
+                alert('Payment failed. Please try again.');
+            });
+            rzp.open();
+
+        } catch (error) {
+            console.error('Error creating order:', error);
+            alert('Could not initiate payment. Is the server running?');
+        }
+
+        setPayingRoundId(null);
+    };
 
     // Show loading while data is being fetched
     if (!company) {
@@ -73,7 +118,7 @@ const Company = () => {
                     alt={company.name}
                     className="w-20 h-20 object-contain bg-gray-100 rounded-lg p-2"
                 />
-                <div>
+                <div className="flex-1">
                     <div className="flex items-center gap-3">
                         <h1 className="text-2xl font-bold text-gray-800">{company.name}</h1>
                         {company.visiting_ymca && (
@@ -83,6 +128,12 @@ const Company = () => {
                         )}
                     </div>
                     <p className="text-gray-500 mt-2 leading-relaxed">{company.description}</p>
+                </div>
+
+                {/* Credits Badge */}
+                <div className="text-center bg-blue-50 rounded-xl px-4 py-3 shrink-0">
+                    <p className="text-2xl font-bold text-blue-600">{credits}</p>
+                    <p className="text-xs text-blue-400 font-medium">Interview Credits</p>
                 </div>
             </div>
 
@@ -94,6 +145,8 @@ const Company = () => {
                 {company.rounds.map((round, index) => {
                     const info = roundLabels[round.round_type] || { label: round.round_type, emoji: '📋' };
                     const isLast = index === company.rounds.length - 1;
+                    const isAIRound = round.round_type === 'ai_interview';
+                    const needsPayment = isAIRound && credits <= 0;
 
                     return (
                         <div key={round._id} className="flex gap-4">
@@ -116,13 +169,47 @@ const Company = () => {
                                         </span>
                                         <h3 className="text-lg font-bold text-gray-800">{info.label}</h3>
                                     </div>
-                                    <Link
-                                        to={`/company/${id}/round/${round._id}`}
-                                        className="text-sm bg-blue-50 text-blue-600 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors font-medium"
-                                    >
-                                        View Details →
-                                    </Link>
+
+                                    <div className="flex items-center gap-2">
+                                        {/* Pay button for AI Interview rounds with no credits */}
+                                        {needsPayment && (
+                                            <button
+                                                onClick={() => handleBuyInterview(round._id)}
+                                                disabled={payingRoundId === round._id}
+                                                className="text-sm bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-1.5 rounded-lg hover:from-orange-600 hover:to-red-600 transition-all font-semibold shadow-md shadow-orange-500/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                                            >
+                                                {payingRoundId === round._id ? (
+                                                    <>
+                                                        <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                                        </svg>
+                                                        Processing...
+                                                    </>
+                                                ) : (
+                                                    '💳 Buy 1 Interview — ₹9'
+                                                )}
+                                            </button>
+                                        )}
+
+                                        {/* View Details button — for AI rounds, only show if they have credits */}
+                                        {(!isAIRound || !needsPayment) && (
+                                            <Link
+                                                to={`/company/${id}/round/${round._id}`}
+                                                className="text-sm bg-blue-50 text-blue-600 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors font-medium"
+                                            >
+                                                {isAIRound ? '🎤 Start AI Interview →' : 'View Details →'}
+                                            </Link>
+                                        )}
+                                    </div>
                                 </div>
+
+                                {/* Lock message for unpaid AI rounds */}
+                                {needsPayment && (
+                                    <p className="text-xs text-orange-500 bg-orange-50 rounded-lg px-3 py-2 mb-3">
+                                        🔒 Purchase an interview credit to unlock the AI Interview round
+                                    </p>
+                                )}
 
                                 {/* Resources */}
                                 {round.resources.length > 0 && (

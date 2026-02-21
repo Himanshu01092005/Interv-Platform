@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 import FloatingList from '../components/FloatingList';
+import { useAuth } from '../context/AuthContext';
 
 const Home = () => {
     const [companies, setCompanies] = useState([]);
     const [ymcaFilter, setYmcaFilter] = useState(false);
+    const { user, logout } = useAuth();
 
     useEffect(() => {
         axios.get('http://localhost:5000/api/companies')
@@ -18,8 +21,27 @@ const Home = () => {
 
     return (
         <div>
-            <h1 className="text-3xl font-bold p-6">Home Page</h1>
-            <p className="px-6 text-gray-600">Welcome to the Interview Platform</p>
+            {/* Nav */}
+            <div className="flex items-center justify-between p-6 pb-0">
+                <div>
+                    <h1 className="text-3xl font-bold">Home Page</h1>
+                    <p className="text-gray-600">Welcome, {user?.name || 'Student'}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Link
+                        to="/dashboard"
+                        className="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                    >
+                        📊 Dashboard
+                    </Link>
+                    <button
+                        onClick={logout}
+                        className="text-sm text-red-500 hover:text-red-700 font-medium cursor-pointer"
+                    >
+                        Logout
+                    </button>
+                </div>
+            </div>
 
             <FloatingList
                 companies={companies}

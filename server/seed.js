@@ -88,8 +88,21 @@ async function seed() {
         });
         console.log(`Created Round ${round2.round_order}: ${round2.round_type}`);
 
+        // Create Round 3 — AI Interview
+        const round3 = await Round.create({
+            company_id: company._id,
+            round_order: 3,
+            round_type: 'ai_interview',
+            resources: [
+                { title: 'How to Ace Technical Interviews', link: 'https://example.com/interview-tips' },
+                { title: 'STAR Method for Behavioral Questions', link: 'https://example.com/star-method' },
+            ],
+            questions: [],
+        });
+        console.log(`Created Round ${round3.round_order}: ${round3.round_type}`);
+
         // Link the rounds to the company
-        company.rounds = [round1._id, round2._id];
+        company.rounds = [round1._id, round2._id, round3._id];
         await company.save();
         console.log('Linked rounds to company.');
 
