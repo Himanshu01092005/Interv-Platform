@@ -1,34 +1,36 @@
 import { useParams, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import axios from 'axios';
 
-// Dummy data (later you'll fetch this from the API)
-const dummyCompany = {
-    _id: '1',
-    name: 'Samsung R&D',
-    logo: 'https://cdn.worldvectorlogo.com/logos/samsung-8.svg',
-    description:
-        'Samsung R&D Institute India is a premier research and development center focused on cutting-edge technology innovations in mobile, AI, and semiconductor domains.',
-    visiting_ymca: true,
-    rounds: [
-        {
-            _id: 'r1',
-            round_order: 1,
-            round_type: 'aptitude',
-            resources: [
-                { title: 'Aptitude Preparation Guide', link: 'https://www.indiabix.com/' },
-                { title: 'Quantitative Aptitude by RS Aggarwal', link: '#' },
-            ],
-        },
-        {
-            _id: 'r2',
-            round_order: 2,
-            round_type: 'dsa',
-            resources: [
-                { title: 'Striver SDE Sheet', link: 'https://takeuforward.org/' },
-                { title: 'NeetCode 150', link: 'https://neetcode.io/practice' },
-            ],
-        },
-    ],
-};
+// // Dummy data (later you'll fetch this from the API)
+// const dummyCompany = {
+//     _id: '1',
+//     name: 'Samsung R&D',
+//     logo: 'https://cdn.worldvectorlogo.com/logos/samsung-8.svg',
+//     description:
+//         'Samsung R&D Institute India is a premier research and development center focused on cutting-edge technology innovations in mobile, AI, and semiconductor domains.',
+//     visiting_ymca: true,
+//     rounds: [
+//         {
+//             _id: 'r1',
+//             round_order: 1,
+//             round_type: 'aptitude',
+//             resources: [
+//                 { title: 'Aptitude Preparation Guide', link: 'https://www.indiabix.com/' },
+//                 { title: 'Quantitative Aptitude by RS Aggarwal', link: '#' },
+//             ],
+//         },
+//         {
+//             _id: 'r2',
+//             round_order: 2,
+//             round_type: 'dsa',
+//             resources: [
+//                 { title: 'Striver SDE Sheet', link: 'https://takeuforward.org/' },
+//                 { title: 'NeetCode 150', link: 'https://neetcode.io/practice' },
+//             ],
+//         },
+//     ],
+// };
 
 // Maps round_type to a nice label and emoji
 const roundLabels = {
@@ -40,9 +42,22 @@ const roundLabels = {
 
 const Company = () => {
     const { id } = useParams();
+    const [company, setCompany] = useState(null);
 
-    // Later: fetch company by `id` from API
-    const company = dummyCompany;
+    useEffect(() => {
+        axios.get(`http://localhost:5000/api/companies/${id}`)
+            .then((res) => {
+                setCompany(res.data);
+            })
+            .catch((err) => {
+                console.error('Error fetching company:', err);
+            });
+    }, [id]);
+
+    // Show loading while data is being fetched
+    if (!company) {
+        return <p className="p-6 text-gray-500">Loading company...</p>;
+    }
 
     return (
         <div className="min-h-screen bg-gray-50 p-6 pr-72">

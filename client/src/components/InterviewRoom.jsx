@@ -1,0 +1,429 @@
+import { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
+
+const AI_ENGINE_URL = 'http://localhost:8000';
+
+const InterviewRoom = ({ round }) => {
+    const [isListening, setIsListening] = useState(false);
+    const [isSpeaking, setIsSpeaking] = useState(false);
+    const [isThinking, setIsThinking] = useState(false);
+    const [isEvaluating, setIsEvaluating] = useState(false);
+    const [interviewEnded, setInterviewEnded] = useState(false);
+    const [evaluation, setEvaluation] = useState(null);
+    const [userMessage, setUserMessage] = useState('');
+    const [transcript, setTranscript] = useState('');
+    const [chatHistory, setChatHistory] = useState([
+        { role: 'ai', text: 'Hello! I\'m your AI interviewer. Click the microphone and introduce yourself.' },
+    ]);
+    const [sessionId] = useState(() => `session-${Date.now()}`);
+
+    const recognitionRef = useRef(null);
+    const audioRef = useRef(null);
+    const chatEndRef = useRef(null);
+
+    // ===== Auto-scroll chat to bottom =====
+    useEffect(() => {
+        chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [chatHistory]);
+
+    // ===== Initialize Speech Recognition =====
+    useEffect(() => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            console.error('Speech Recognition not supported in this browser.');
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onresult = (event) => {
+            let interimTranscript = '';
+            let finalTranscript = '';
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const result = event.results[i];
+                if (result.isFinal) {
+                    finalTranscript += result[0].transcript;
+                } else {
+                    interimTranscript += result[0].transcript;
+                }
+            }
+
+            if (finalTranscript) {
+                setUserMessage(finalTranscript);
+                setTranscript(finalTranscript);
+            } else {
+                setTranscript(interimTranscript);
+            }
+        };
+
+        recognition.onend = () => {
+            setIsListening(false);
+        };
+
+        recognition.onerror = (event) => {
+            console.error('Speech recognition error:', event.error);
+            setIsListening(false);
+        };
+
+        recognitionRef.current = recognition;
+
+        return () => {
+            recognition.abort();
+        };
+    }, []);
+
+    // ===== When user finishes speaking → send to AI =====
+    useEffect(() => {
+        if (userMessage && !isListening) {
+            sendToAI(userMessage);
+            setTranscript('');
+        }
+    }, [isListening]);
+
+    // ===== Send message to FastAPI → get voice response =====
+    const sendToAI = async (message) => {
+        setChatHistory((prev) => [
+            ...prev,
+            { role: 'user', text: message },
+        ]);
+        setUserMessage('');
+        setIsThinking(true);
+
+        try {
+            const response = await axios.post(
+                `${AI_ENGINE_URL}/api/interview/chat-with-voice`,
+                {
+                    message: message,
+                    session_id: sessionId,
+                },
+                {
+                    responseType: 'blob',
+                }
+            );
+
+            const aiReplyText = response.headers['x-ai-reply'] || 'I couldn\'t process that.';
+
+            setChatHistory((prev) => [
+                ...prev,
+                { role: 'ai', text: aiReplyText },
+            ]);
+
+            const audioBlob = response.data;
+            const audioUrl = URL.createObjectURL(audioBlob);
+
+            const audio = new Audio(audioUrl);
+            audioRef.current = audio;
+
+            audio.onplay = () => setIsSpeaking(true);
+            audio.onended = () => {
+                setIsSpeaking(false);
+                URL.revokeObjectURL(audioUrl);
+            };
+
+            await audio.play();
+
+        } catch (error) {
+            console.error('Error calling AI:', error);
+            setChatHistory((prev) => [
+                ...prev,
+                { role: 'ai', text: '⚠️ Could not reach the AI engine. Is the FastAPI server running on port 8000?' },
+            ]);
+        }
+
+        setIsThinking(false);
+    };
+
+    // ===== End Interview & Get Evaluation =====
+    const endInterview = async () => {
+        if (chatHistory.length < 3) {
+            alert('Please have at least one exchange before ending the interview.');
+            return;
+        }
+
+        setIsEvaluating(true);
+
+        try {
+            // Step 1: Get evaluation from FastAPI (Gemini)
+            const response = await axios.post(
+                `${AI_ENGINE_URL}/api/interview/evaluate`,
+                {
+                    history: chatHistory,
+                    session_id: sessionId,
+                }
+            );
+
+            if (response.data.status === 'success') {
+                const evalData = response.data.evaluation;
+                setEvaluation(evalData);
+                setInterviewEnded(true);
+
+                // Step 2: Save to MongoDB via Express
+                try {
+                    await axios.post('http://localhost:5000/api/results/save', {
+                        round_id: round?._id || null,
+                        session_id: sessionId,
+                        evaluation: evalData,
+                        chat_history: chatHistory,
+                    });
+                    console.log('Results saved to database.');
+                } catch (saveError) {
+                    console.error('Could not save results to DB:', saveError);
+                    // Don't block the user — they still see results even if DB save fails
+                }
+            } else {
+                alert(response.data.message || 'Evaluation failed. Please try again.');
+            }
+        } catch (error) {
+            console.error('Evaluation error:', error);
+            alert('Could not reach the AI engine for evaluation.');
+        }
+
+        setIsEvaluating(false);
+    };
+
+    // ===== Mic Toggle =====
+    const toggleMic = () => {
+        if (!recognitionRef.current) return;
+        if (isThinking || isSpeaking || interviewEnded) return;
+
+        if (isListening) {
+            recognitionRef.current.stop();
+        } else {
+            setTranscript('');
+            recognitionRef.current.start();
+            setIsListening(true);
+        }
+    };
+
+    // ===== Status text =====
+    const getStatusText = () => {
+        if (isEvaluating) return '📊 Evaluating your performance...';
+        if (interviewEnded) return '✅ Interview complete — see your results below';
+        if (isThinking) return '🧠 AI is thinking...';
+        if (isSpeaking) return '🔊 AI is speaking...';
+        if (isListening) return '🎙️ Listening...';
+        return 'Click the mic to speak';
+    };
+
+    // ===== Score color helper =====
+    const getScoreColor = (score) => {
+        if (score >= 8) return 'bg-green-500';
+        if (score >= 6) return 'bg-blue-500';
+        if (score >= 4) return 'bg-yellow-500';
+        return 'bg-red-500';
+    };
+
+    const getVerdictColor = (verdict) => {
+        if (verdict?.includes('Strong Hire')) return 'text-green-400';
+        if (verdict?.includes('Hire')) return 'text-blue-400';
+        if (verdict?.includes('Leaning Hire')) return 'text-blue-300';
+        if (verdict?.includes('Leaning No')) return 'text-yellow-400';
+        return 'text-red-400';
+    };
+
+    // ===== RESULTS SCREEN =====
+    if (interviewEnded && evaluation) {
+        return (
+            <div className="flex flex-col h-[calc(100vh-160px)] bg-gray-900 rounded-2xl overflow-hidden shadow-2xl">
+
+                {/* Top Bar */}
+                <div className="flex items-center justify-between px-6 py-3 bg-gray-800 border-b border-gray-700">
+                    <div className="flex items-center gap-3">
+                        <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                        <span className="text-sm text-gray-300 font-mono">Interview Complete — Results</span>
+                    </div>
+                    <span className="text-xs text-gray-500">Powered by Gemini + Edge TTS</span>
+                </div>
+
+                {/* Results Body */}
+                <div className="flex-1 overflow-y-auto px-6 py-8">
+
+                    {/* Overall Score */}
+                    <div className="text-center mb-8">
+                        <div className={`inline-flex items-center justify-center w-28 h-28 rounded-full border-4 ${evaluation.scores.overall >= 7 ? 'border-green-500' : evaluation.scores.overall >= 5 ? 'border-yellow-500' : 'border-red-500'
+                            }`}>
+                            <span className="text-4xl font-bold text-white">{evaluation.scores.overall}</span>
+                            <span className="text-lg text-gray-400">/10</span>
+                        </div>
+                        <p className={`text-2xl font-bold mt-4 ${getVerdictColor(evaluation.verdict)}`}>
+                            {evaluation.verdict}
+                        </p>
+                        <p className="text-sm text-gray-400 mt-2 max-w-lg mx-auto">{evaluation.summary}</p>
+                    </div>
+
+                    {/* Category Scores */}
+                    <div className="max-w-md mx-auto space-y-4 mb-8">
+                        {[
+                            { key: 'communication', label: '💬 Communication' },
+                            { key: 'technical_knowledge', label: '💻 Technical Knowledge' },
+                            { key: 'problem_solving', label: '🧩 Problem Solving' },
+                            { key: 'confidence', label: '💪 Confidence' },
+                        ].map(({ key, label }) => (
+                            <div key={key}>
+                                <div className="flex justify-between text-sm text-gray-300 mb-1">
+                                    <span>{label}</span>
+                                    <span className="font-mono">{evaluation.scores[key]}/10</span>
+                                </div>
+                                <div className="w-full h-2.5 bg-gray-700 rounded-full overflow-hidden">
+                                    <div
+                                        className={`h-full rounded-full transition-all duration-1000 ${getScoreColor(evaluation.scores[key])}`}
+                                        style={{ width: `${evaluation.scores[key] * 10}%` }}
+                                    ></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Strengths & Weaknesses */}
+                    <div className="max-w-md mx-auto grid grid-cols-2 gap-6">
+                        <div>
+                            <h3 className="text-sm font-semibold text-green-400 mb-3">✅ Strengths</h3>
+                            <ul className="space-y-2">
+                                {evaluation.strengths?.map((s, i) => (
+                                    <li key={i} className="text-sm text-gray-300 bg-green-500/10 border border-green-500/20 rounded-lg px-3 py-2">
+                                        {s}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-semibold text-red-400 mb-3">⚠️ Areas to Improve</h3>
+                            <ul className="space-y-2">
+                                {evaluation.weaknesses?.map((w, i) => (
+                                    <li key={i} className="text-sm text-gray-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                                        {w}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Bottom Bar */}
+                <div className="flex items-center justify-center py-4 bg-gray-800 border-t border-gray-700">
+                    <button
+                        onClick={() => window.history.back()}
+                        className="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-500 transition-colors cursor-pointer"
+                    >
+                        ← Back to Dashboard
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    // ===== INTERVIEW SCREEN (normal) =====
+    return (
+        <div className="flex flex-col h-[calc(100vh-160px)] bg-gray-900 rounded-2xl overflow-hidden shadow-2xl">
+
+            {/* ===== Top Bar ===== */}
+            <div className="flex items-center justify-between px-6 py-3 bg-gray-800 border-b border-gray-700">
+                <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                    <span className="text-sm text-gray-300 font-mono">AI Interview — Live</span>
+                </div>
+                <span className="text-xs text-gray-500">Powered by Gemini + Edge TTS</span>
+            </div>
+
+            {/* ===== Main Area ===== */}
+            <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
+
+                {/* Animated Waveform / Avatar */}
+                <div className="relative flex items-center justify-center mb-8">
+                    <div className={`absolute w-40 h-40 rounded-full border-2 ${isSpeaking ? 'border-green-500/30 animate-ping'
+                        : isListening ? 'border-blue-500/30 animate-ping' : 'border-gray-600/30'
+                        }`}></div>
+                    <div className={`absolute w-32 h-32 rounded-full border-2 ${isSpeaking ? 'border-green-400/40 animate-pulse'
+                        : isListening ? 'border-blue-400/40 animate-pulse' : 'border-gray-600/20'
+                        }`}></div>
+                    <div className={`absolute w-24 h-24 rounded-full border-2 ${isSpeaking ? 'border-green-300/50 animate-pulse'
+                        : isListening ? 'border-blue-300/50 animate-pulse' : 'border-gray-600/10'
+                        }`}></div>
+
+                    <div className={`w-20 h-20 rounded-full flex items-center justify-center text-3xl z-10 transition-all duration-300 ${isSpeaking ? 'bg-green-500 shadow-lg shadow-green-500/50 scale-110'
+                        : isListening ? 'bg-blue-500 shadow-lg shadow-blue-500/50 scale-110'
+                            : isThinking ? 'bg-yellow-500 shadow-lg shadow-yellow-500/50 animate-pulse'
+                                : 'bg-gray-700'
+                        }`}>
+                        🤖
+                    </div>
+                </div>
+
+                {/* Status Text */}
+                <p className={`text-sm font-medium mb-2 transition-colors ${isSpeaking ? 'text-green-400'
+                    : isListening ? 'text-blue-400'
+                        : isThinking ? 'text-yellow-400'
+                            : isEvaluating ? 'text-purple-400'
+                                : 'text-gray-500'
+                    }`}>
+                    {getStatusText()}
+                </p>
+
+                {/* Live Transcript */}
+                {transcript && (
+                    <div className="bg-gray-800/80 backdrop-blur rounded-xl px-6 py-3 max-w-lg mx-4">
+                        <p className="text-gray-300 text-sm italic text-center">"{transcript}"</p>
+                    </div>
+                )}
+            </div>
+
+            {/* ===== Chat History (scrollable) ===== */}
+            <div className="h-48 border-t border-gray-700 overflow-y-auto px-6 py-4 space-y-3 bg-gray-800/50">
+                {chatHistory.map((msg, i) => (
+                    <div
+                        key={i}
+                        className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                        <div className={`max-w-[70%] px-4 py-2 rounded-2xl text-sm ${msg.role === 'user'
+                            ? 'bg-blue-600 text-white rounded-br-sm'
+                            : 'bg-gray-700 text-gray-200 rounded-bl-sm'
+                            }`}>
+                            {msg.role === 'ai' && <span className="text-xs text-gray-400 block mb-1">🤖 AI Interviewer</span>}
+                            {msg.text}
+                        </div>
+                    </div>
+                ))}
+                <div ref={chatEndRef}></div>
+            </div>
+
+            {/* ===== Bottom Controls ===== */}
+            <div className="flex items-center justify-center gap-4 py-4 bg-gray-800 border-t border-gray-700">
+                <button
+                    onClick={toggleMic}
+                    disabled={isThinking || isSpeaking || isEvaluating}
+                    className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${isListening
+                        ? 'bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/40 scale-110'
+                        : 'bg-gray-600 hover:bg-gray-500'
+                        }`}
+                >
+                    {isListening ? '⏹️' : '🎤'}
+                </button>
+
+                <button
+                    onClick={endInterview}
+                    disabled={isThinking || isSpeaking || isListening || isEvaluating || chatHistory.length < 3}
+                    className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-500 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg shadow-red-600/30"
+                >
+                    {isEvaluating ? (
+                        <>
+                            <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            Evaluating...
+                        </>
+                    ) : (
+                        '🏁 End Interview & Get Results'
+                    )}
+                </button>
+            </div>
+        </div>
+    );
+};
+
+export default InterviewRoom;
