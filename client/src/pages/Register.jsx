@@ -2,6 +2,18 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
+import Logo from '../assets/Logo.png';
+
+const Field = ({ label, hint, ...props }) => (
+    <div>
+        <label className="block text-xs font-medium text-gray-400 mb-1.5 ml-0.5">{label}</label>
+        <input
+            {...props}
+            className="w-full bg-white/[0.06] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 outline-none focus:border-indigo-500/70 focus:bg-white/[0.09] transition-all duration-200"
+        />
+        {hint && <p className="text-xs text-gray-600 mt-1 ml-0.5">{hint}</p>}
+    </div>
+);
 
 const Register = () => {
     const [name, setName] = useState('');
@@ -19,131 +31,87 @@ const Register = () => {
         e.preventDefault();
         setError('');
         setLoading(true);
-
         try {
             const res = await axios.post('http://localhost:5000/api/auth/register', {
-                name,
-                email,
-                password,
-                college,
-                invite_code: inviteCode,
+                name, email, password, college, invite_code: inviteCode,
             });
-
-            // Auto-login after register
             login(res.data.token, res.data.user);
-
-            // Redirect to home
             navigate('/');
         } catch (err) {
             setError(err.response?.data?.message || 'Registration failed');
         }
-
         setLoading(false);
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 w-full max-w-md">
-                {/* Header */}
-                <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold text-gray-800">Create Account</h1>
-                    <p className="text-gray-500 mt-2">Join Interv and start preparing</p>
+        <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
+            style={{ background: 'var(--color-bg)' }}>
+
+            {/* Ambient orbs */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="animate-float absolute -top-32 -right-32 w-96 h-96 rounded-full opacity-20"
+                    style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }} />
+                <div className="animate-float absolute -bottom-40 -left-24 w-80 h-80 rounded-full opacity-15"
+                    style={{ background: 'radial-gradient(circle, #f97316 0%, transparent 70%)', animationDelay: '-6s' }} />
+            </div>
+
+            {/* Card */}
+            <div className="glass-strong rounded-3xl p-8 w-full max-w-md animate-fade-in-up relative z-10"
+                style={{ boxShadow: '0 0 0 1px rgba(255,255,255,0.08), 0 32px 64px rgba(0,0,0,0.5)' }}>
+
+                {/* Logo */}
+                <div className="flex justify-center mb-8">
+                    <img src={Logo} alt="Interv" className="h-9 object-contain" />
                 </div>
 
-                {/* Error */}
+                <div className="mb-6">
+                    <h1 className="text-2xl font-bold text-white">Create account</h1>
+                    <p className="text-gray-500 text-sm mt-1">Invite-only — ask Himanshu for your code</p>
+                </div>
+
                 {error && (
-                    <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-lg mb-4">
-                        {error}
+                    <div className="bg-red-500/10 border border-red-500/25 text-red-400 text-sm px-4 py-3 rounded-xl mb-5 animate-fade-in">
+                        ⚠️ {error}
                     </div>
                 )}
 
-                {/* Form */}
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Full Name
-                        </label>
-                        <input
-                            type="text"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            required
-                            placeholder="John Doe"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-                        />
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field label="Full Name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Himanshu" required />
+                        <Field label="College" type="text" value={college} onChange={e => setCollege(e.target.value)} placeholder="YMCA" />
                     </div>
+                    <Field label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required />
+                    <Field label="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} />
+                    <Field
+                        label="🔑 Invite Code"
+                        type="text"
+                        value={inviteCode}
+                        onChange={e => setInviteCode(e.target.value.toUpperCase())}
+                        placeholder="ENTER CODE"
+                        required
+                        hint="This platform is invite-only. Contact the admin."
+                        style={{ letterSpacing: '0.15em' }}
+                    />
 
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Email
-                        </label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                            placeholder="you@example.com"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            College
-                        </label>
-                        <input
-                            type="text"
-                            value={college}
-                            onChange={(e) => setCollege(e.target.value)}
-                            placeholder="YMCA"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Password
-                        </label>
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                            minLength={6}
-                            placeholder="••••••••"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            🔑 Invite Code
-                        </label>
-                        <input
-                            type="text"
-                            value={inviteCode}
-                            onChange={(e) => setInviteCode(e.target.value)}
-                            required
-                            placeholder="Enter your invite code"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all uppercase tracking-widest"
-                        />
-                        <p className="text-xs text-gray-400 mt-1">This platform is invite-only. Ask Himanshu for your code.</p>
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                        {loading ? 'Creating account...' : 'Register'}
+                    <button type="submit" disabled={loading}
+                        className="w-full gradient-brand text-white font-semibold py-3 rounded-xl transition-all duration-200 hover:opacity-90 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-2"
+                        style={{ boxShadow: '0 4px 24px rgba(99,102,241,0.35)' }}>
+                        {loading ? (
+                            <span className="flex items-center justify-center gap-2">
+                                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                </svg>
+                                Creating account...
+                            </span>
+                        ) : 'Create Account'}
                     </button>
                 </form>
 
-                {/* Login link */}
                 <p className="text-center text-sm text-gray-500 mt-6">
                     Already have an account?{' '}
-                    <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium">
-                        Login here
+                    <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
+                        Sign in
                     </Link>
                 </p>
             </div>
