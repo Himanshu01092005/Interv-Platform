@@ -14,7 +14,16 @@ const AdminDashboard = () => {
 
     // ---- Add Company modal state ----
     const [showAddCompany, setShowAddCompany] = useState(false);
-    const [newCompany, setNewCompany] = useState({ name: '', logo: '', description: '', visiting_ymca: true });
+    const EMPTY_CO = {
+        name: '', icon: '🏢', logo: '', description: '',
+        is_off_campus: false, visiting_ymca: true,
+        company_type: 'Product', badge: '', badge_color: '', color: '', border: '',
+        location: '', salary: '', difficulty: '', apply_link: '',
+        // On-campus specific
+        ctc_package: '', cutoff_cgpa: '', visit_month: '', visit_year: '',
+        roles_offered: '', cutoff_branches: '', bond: '', work_mode: '', senior_tips: '',
+    };
+    const [newCompany, setNewCompany] = useState(EMPTY_CO);
     const [addingCompany, setAddingCompany] = useState(false);
 
     // ---- Add Round modal state ----
@@ -42,8 +51,11 @@ const AdminDashboard = () => {
         e.preventDefault();
         setAddingCompany(true);
         try {
-            await axios.post('http://localhost:5000/api/admin/companies', newCompany, authHeaders);
-            setNewCompany({ name: '', logo: '', description: '', visiting_ymca: true });
+            await axios.post('http://localhost:5000/api/admin/companies', {
+                ...newCompany,
+                visiting_ymca: !newCompany.is_off_campus,
+            }, authHeaders);
+            setNewCompany(EMPTY_CO);
             setShowAddCompany(false);
             fetchCompanies();
         } catch (err) {
@@ -55,7 +67,20 @@ const AdminDashboard = () => {
     const handleEditCompany = async (e) => {
         e.preventDefault();
         try {
-            await axios.put(`http://localhost:5000/api/admin/companies/${editingCompany._id}`, editingCompany, authHeaders);
+            // Convert comma-separated strings to arrays for array fields
+            const payload = {
+                ...editingCompany,
+                roles_offered: typeof editingCompany.roles_offered === 'string'
+                    ? editingCompany.roles_offered.split(',').map(s => s.trim()).filter(Boolean)
+                    : editingCompany.roles_offered,
+                cutoff_branches: typeof editingCompany.cutoff_branches === 'string'
+                    ? editingCompany.cutoff_branches.split(',').map(s => s.trim()).filter(Boolean)
+                    : editingCompany.cutoff_branches,
+                senior_tips: typeof editingCompany.senior_tips === 'string'
+                    ? editingCompany.senior_tips.split('\n').map(s => s.trim()).filter(Boolean)
+                    : editingCompany.senior_tips,
+            };
+            await axios.put(`http://localhost:5000/api/admin/companies/${editingCompany._id}`, payload, authHeaders);
             setEditingCompany(null);
             fetchCompanies();
         } catch (err) {
@@ -70,6 +95,17 @@ const AdminDashboard = () => {
             fetchCompanies();
         } catch (err) {
             alert('Failed to delete');
+        }
+    };
+
+    const handleSeedCompanies = async () => {
+        if (!window.confirm('This will add all 9 classic off-campus companies (Google, Amazon, Microsoft, etc.) to the database. Existing companies with the same name will be skipped. Continue?')) return;
+        try {
+            const res = await axios.post('http://localhost:5000/api/seed/companies');
+            alert(res.data.message);
+            fetchCompanies();
+        } catch (err) {
+            alert(err.response?.data?.message || 'Seed failed');
         }
     };
 
@@ -98,6 +134,13 @@ const AdminDashboard = () => {
         } catch (err) {
             alert('Failed to delete round');
         }
+    };
+
+    const handleToggleVisibility = async (id) => {
+        try {
+            await axios.patch(`http://localhost:5000/api/admin/companies/${id}/visibility`, {}, authHeaders);
+            fetchCompanies();
+        } catch (err) { alert('Failed to toggle visibility'); }
     };
 
     const roundTypeColors = {
@@ -146,14 +189,23 @@ const AdminDashboard = () => {
                 <div className="flex items-center justify-between mb-8">
                     <div>
                         <h1 className="text-2xl font-bold">Company Management</h1>
-                        <p className="text-gray-400 text-sm mt-0.5">Manage YMCA campus companies and interview rounds</p>
+                        <p className="text-gray-400 text-sm mt-0.5">Manage all on-campus and off-campus companies</p>
                     </div>
-                    <button
-                        onClick={() => setShowAddCompany(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
-                    >
-                        + Add Company
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={handleSeedCompanies}
+                            className="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+                            title="Adds 9 classic companies (Google, Amazon, etc.) to the database. Skips if already exists."
+                        >
+                            🌱 Seed Classic Companies
+                        </button>
+                        <button
+                            onClick={() => setShowAddCompany(true)}
+                            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+                        >
+                            + Add Company
+                        </button>
+                    </div>
                 </div>
 
                 {/* Companies Table */}
@@ -167,21 +219,24 @@ const AdminDashboard = () => {
                 ) : (
                     <div className="space-y-4">
                         {companies.map((company) => (
-                            <div key={company._id} className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+                            <div key={company._id} className={`bg-gray-900 border rounded-2xl p-5 transition-opacity ${company.is_visible === false ? 'border-red-900/30 opacity-60' : 'border-gray-800'}`}>
                                 {/* Company Row */}
                                 <div className="flex items-center justify-between mb-3">
                                     <div className="flex items-center gap-3">
-                                        {company.logo && (
-                                            <img src={company.logo} alt="" className="w-8 h-8 rounded-lg object-contain bg-white/10" />
-                                        )}
+                                        <span className="text-2xl">{company.icon || '🏢'}</span>
                                         <div>
-                                            <p className="font-semibold text-white">{company.name}</p>
-                                            <p className="text-xs text-gray-500">{company.description}</p>
+                                            <div className="flex items-center gap-2">
+                                                <p className="font-semibold text-white">{company.name}</p>
+                                                {company.is_visible === false && (
+                                                    <span className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded">Hidden</span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-gray-500">{company.description?.substring(0, 60)}{company.description?.length > 60 ? '...' : ''}</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-3">
-                                        <span className={`text-xs px-2 py-1 rounded-full font-medium ${company.visiting_ymca ? 'bg-green-900/50 text-green-400' : 'bg-gray-800 text-gray-500'}`}>
-                                            {company.visiting_ymca ? 'YMCA Visit' : 'Off-campus'}
+                                    <div className="flex items-center gap-2 flex-wrap justify-end">
+                                        <span className={`text-xs px-2 py-1 rounded-full font-medium ${company.is_off_campus ? 'bg-purple-900/50 text-purple-400' : 'bg-green-900/50 text-green-400'}`}>
+                                            {company.is_off_campus ? 'Off-campus' : 'YMCA Visit'}
                                         </span>
                                         <button
                                             onClick={() => { setSelectedCompanyId(company._id); setShowAddRound(true); }}
@@ -194,6 +249,13 @@ const AdminDashboard = () => {
                                             className="text-xs bg-blue-900/50 hover:bg-blue-800 px-3 py-1.5 rounded-lg text-blue-300 transition-colors cursor-pointer"
                                         >
                                             Edit
+                                        </button>
+                                        <button
+                                            onClick={() => handleToggleVisibility(company._id)}
+                                            className={`text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${company.is_visible === false ? 'bg-green-900/40 hover:bg-green-800 text-green-400' : 'bg-yellow-900/30 hover:bg-yellow-800 text-yellow-400'}`}
+                                            title={company.is_visible === false ? 'Show this company to students' : 'Hide from students (keeps data)'}
+                                        >
+                                            {company.is_visible === false ? '👁 Show' : '🙈 Hide'}
                                         </button>
                                         <button
                                             onClick={() => handleDeleteCompany(company._id, company.name)}
@@ -238,30 +300,75 @@ const AdminDashboard = () => {
 
             {/* ===== Add Company Modal ===== */}
             {showAddCompany && (
-                <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowAddCompany(false)}>
-                    <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => setShowAddCompany(false)}>
+                    <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg my-4" onClick={(e) => e.stopPropagation()}>
                         <h2 className="text-lg font-bold mb-5">Add Company</h2>
-                        <form onSubmit={handleAddCompany} className="space-y-4">
-                            <input required placeholder="Company name *" value={newCompany.name}
-                                onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
-                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500"
-                            />
-                            <input placeholder="Logo URL (optional)" value={newCompany.logo}
-                                onChange={(e) => setNewCompany({ ...newCompany, logo: e.target.value })}
-                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500"
-                            />
-                            <textarea placeholder="Short description" value={newCompany.description}
-                                onChange={(e) => setNewCompany({ ...newCompany, description: e.target.value })}
-                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 resize-none"
-                                rows={3}
-                            />
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input type="checkbox" checked={newCompany.visiting_ymca}
-                                    onChange={(e) => setNewCompany({ ...newCompany, visiting_ymca: e.target.checked })}
-                                    className="w-4 h-4 accent-blue-500"
+                        <form onSubmit={handleAddCompany} className="space-y-3">
+
+                            {/* Off-campus toggle FIRST */}
+                            <label className="flex items-center gap-3 cursor-pointer bg-gray-800 rounded-xl px-4 py-3">
+                                <input type="checkbox" checked={newCompany.is_off_campus}
+                                    onChange={(e) => setNewCompany({ ...newCompany, is_off_campus: e.target.checked })}
+                                    className="w-4 h-4 accent-purple-500"
                                 />
-                                <span className="text-sm text-gray-300">Visiting YMCA campus</span>
+                                <div>
+                                    <span className="text-sm text-white font-medium">Off-campus company</span>
+                                    <p className="text-xs text-gray-500">Check this for companies NOT visiting YMCA (Google, Amazon etc.)</p>
+                                </div>
                             </label>
+
+                            <div className="flex gap-3">
+                                <input placeholder="Icon emoji (e.g. 🔵)" value={newCompany.icon}
+                                    onChange={(e) => setNewCompany({ ...newCompany, icon: e.target.value })}
+                                    className="w-20 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-sm text-center outline-none focus:border-blue-500"
+                                />
+                                <input required placeholder="Company name *" value={newCompany.name}
+                                    onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
+                                    className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                                />
+                            </div>
+
+                            <textarea placeholder="Description" value={newCompany.description}
+                                onChange={(e) => setNewCompany({ ...newCompany, description: e.target.value })}
+                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 resize-none"
+                                rows={2}
+                            />
+
+                            {newCompany.is_off_campus && (
+                                <>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <input placeholder="Badge (e.g. FAANG)" value={newCompany.badge}
+                                            onChange={(e) => setNewCompany({ ...newCompany, badge: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <select value={newCompany.difficulty}
+                                            onChange={(e) => setNewCompany({ ...newCompany, difficulty: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 cursor-pointer"
+                                        >
+                                            <option value="">Difficulty</option>
+                                            <option value="easy">Easy</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="hard">Hard</option>
+                                        </select>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <input placeholder="Location (e.g. Bengaluru)" value={newCompany.location}
+                                            onChange={(e) => setNewCompany({ ...newCompany, location: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Salary (e.g. ₹15–30 LPA)" value={newCompany.salary}
+                                            onChange={(e) => setNewCompany({ ...newCompany, salary: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                                        />
+                                    </div>
+                                    <input placeholder="Apply link (URL)" value={newCompany.apply_link}
+                                        onChange={(e) => setNewCompany({ ...newCompany, apply_link: e.target.value })}
+                                        className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                                    />
+                                    <p className="text-xs text-gray-500 px-1">💡 After adding, go to Edit → add hiring process steps, skills, and tips</p>
+                                </>
+                            )}
+
                             <div className="flex gap-3 pt-2">
                                 <button type="button" onClick={() => setShowAddCompany(false)}
                                     className="flex-1 bg-gray-800 hover:bg-gray-700 px-4 py-2.5 rounded-xl text-sm cursor-pointer">
@@ -279,30 +386,121 @@ const AdminDashboard = () => {
 
             {/* ===== Edit Company Modal ===== */}
             {editingCompany && (
-                <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setEditingCompany(null)}>
-                    <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-                        <h2 className="text-lg font-bold mb-5">Edit Company</h2>
-                        <form onSubmit={handleEditCompany} className="space-y-4">
-                            <input required placeholder="Company name *" value={editingCompany.name}
-                                onChange={(e) => setEditingCompany({ ...editingCompany, name: e.target.value })}
-                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500"
-                            />
-                            <input placeholder="Logo URL" value={editingCompany.logo || ''}
-                                onChange={(e) => setEditingCompany({ ...editingCompany, logo: e.target.value })}
-                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500"
-                            />
+                <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => setEditingCompany(null)}>
+                    <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg my-4" onClick={(e) => e.stopPropagation()}>
+                        <h2 className="text-lg font-bold mb-1">Edit Company</h2>
+                        <p className="text-xs text-gray-500 mb-5">
+                            {editingCompany.is_off_campus ? '🌐 Off-campus company' : '🏫 On-campus (YMCA) company'}
+                        </p>
+                        <form onSubmit={handleEditCompany} className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
+
+                            {/* Always shown */}
+                            <div className="flex gap-2">
+                                <input placeholder="Icon" value={editingCompany.icon || '🏢'}
+                                    onChange={(e) => setEditingCompany({ ...editingCompany, icon: e.target.value })}
+                                    className="w-16 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-sm text-center outline-none focus:border-blue-500"
+                                />
+                                <input required placeholder="Company name *" value={editingCompany.name}
+                                    onChange={(e) => setEditingCompany({ ...editingCompany, name: e.target.value })}
+                                    className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                                />
+                            </div>
                             <textarea placeholder="Description" value={editingCompany.description || ''}
                                 onChange={(e) => setEditingCompany({ ...editingCompany, description: e.target.value })}
-                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 resize-none"
-                                rows={3}
+                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 resize-none"
+                                rows={2}
                             />
                             <label className="flex items-center gap-3 cursor-pointer">
-                                <input type="checkbox" checked={editingCompany.visiting_ymca}
-                                    onChange={(e) => setEditingCompany({ ...editingCompany, visiting_ymca: e.target.checked })}
-                                    className="w-4 h-4 accent-blue-500"
+                                <input type="checkbox" checked={!!editingCompany.is_off_campus}
+                                    onChange={(e) => setEditingCompany({ ...editingCompany, is_off_campus: e.target.checked })}
+                                    className="w-4 h-4 accent-purple-500"
                                 />
-                                <span className="text-sm text-gray-300">Visiting YMCA campus</span>
+                                <span className="text-sm text-gray-300">Off-campus company (NOT visiting YMCA)</span>
                             </label>
+
+                            {/* ─── OFF-CAMPUS fields ─── */}
+                            {editingCompany.is_off_campus && (
+                                <>
+                                    <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider pt-2">Off-campus details</p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <input placeholder="Location" value={editingCompany.location || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, location: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Salary (e.g. ₹15–30 LPA)" value={editingCompany.salary || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, salary: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Badge (e.g. FAANG)" value={editingCompany.badge || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, badge: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <select value={editingCompany.difficulty || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, difficulty: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500 cursor-pointer">
+                                            <option value="">Difficulty</option>
+                                            <option value="easy">Easy</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="hard">Hard</option>
+                                        </select>
+                                    </div>
+                                    <input placeholder="Apply link (URL)" value={editingCompany.apply_link || ''}
+                                        onChange={(e) => setEditingCompany({ ...editingCompany, apply_link: e.target.value })}
+                                        className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                    />
+                                    <p className="text-xs text-gray-500">💡 To add hiring process steps and skills, click Save then Edit again</p>
+                                </>
+                            )}
+
+                            {/* ─── ON-CAMPUS fields ─── */}
+                            {!editingCompany.is_off_campus && (
+                                <>
+                                    <p className="text-xs font-semibold text-green-400 uppercase tracking-wider pt-2">On-campus (YMCA) details</p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <input placeholder="CTC Package (e.g. ₹6–12 LPA)" value={editingCompany.ctc_package || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, ctc_package: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Min CGPA (e.g. 7.0+)" value={editingCompany.cutoff_cgpa || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, cutoff_cgpa: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Visit month (e.g. October–Nov)" value={editingCompany.visit_month || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, visit_month: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Visit year (e.g. 2025)" value={editingCompany.visit_year || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, visit_year: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Work mode (On-site/Hybrid)" value={editingCompany.work_mode || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, work_mode: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                        <input placeholder="Bond (e.g. 2 years / None)" value={editingCompany.bond || ''}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, bond: e.target.value })}
+                                            className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                        />
+                                    </div>
+                                    <input placeholder="Roles offered — comma separated (e.g. SDE, Analyst, SRE)" value={Array.isArray(editingCompany.roles_offered) ? editingCompany.roles_offered.join(', ') : (editingCompany.roles_offered || '')}
+                                        onChange={(e) => setEditingCompany({ ...editingCompany, roles_offered: e.target.value })}
+                                        className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                    />
+                                    <input placeholder="Eligible branches — comma separated (e.g. CSE, IT, ECE)" value={Array.isArray(editingCompany.cutoff_branches) ? editingCompany.cutoff_branches.join(', ') : (editingCompany.cutoff_branches || '')}
+                                        onChange={(e) => setEditingCompany({ ...editingCompany, cutoff_branches: e.target.value })}
+                                        className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                    />
+                                    <div>
+                                        <p className="text-xs text-gray-500 mb-1">💡 Senior Tips — one tip per line</p>
+                                        <textarea placeholder="Type one senior tip per line...&#10;e.g. Focus on DSA — medium level questions&#10;e.g. HR round is very relaxed, just be honest" value={Array.isArray(editingCompany.senior_tips) ? editingCompany.senior_tips.join('\n') : (editingCompany.senior_tips || '')}
+                                            onChange={(e) => setEditingCompany({ ...editingCompany, senior_tips: e.target.value })}
+                                            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500 resize-none"
+                                            rows={4}
+                                        />
+                                    </div>
+                                </>
+                            )}
+
                             <div className="flex gap-3 pt-2">
                                 <button type="button" onClick={() => setEditingCompany(null)}
                                     className="flex-1 bg-gray-800 hover:bg-gray-700 px-4 py-2.5 rounded-xl text-sm cursor-pointer">

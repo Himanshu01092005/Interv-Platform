@@ -8,8 +8,11 @@ const Schema = mongoose.Schema;
  * Students consume them on the Company Detail page as a practice sheet.
  */
 const ResourceSchema = new Schema({
-    // Which company this belongs to (matches the `id` in offCampusCompanies.js, e.g. "google")
-    company: { type: String, required: true, index: true },
+    // Which company this belongs to (MongoDB _id as string, or company name slug)
+    company: { type: String, required: false, index: true, default: '' },
+
+    // Optional: scope to a specific round (for round-level practice resources)
+    round_id: { type: Schema.Types.ObjectId, ref: 'Round', index: true, default: null },
 
     // Optional section header, e.g. "Arrays & Hashing", "System Design Basics"
     section: { type: String, default: 'General' },

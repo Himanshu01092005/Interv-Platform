@@ -34,8 +34,9 @@ const ResourceSheet = ({ companyId, companyName }) => {
     });
 
     useEffect(() => {
-        const fetch = async () => {
+        const fetchData = async () => {
             try {
+                // companyId is the MongoDB _id from the URL params
                 const res = await axios.get(
                     `http://localhost:5000/api/admin/resources/public?company=${companyId}`
                 );
@@ -45,7 +46,7 @@ const ResourceSheet = ({ companyId, companyName }) => {
             }
             setLoading(false);
         };
-        fetch();
+        fetchData();
     }, [companyId]);
 
     const toggleDone = (id) => {
@@ -118,8 +119,8 @@ const ResourceSheet = ({ companyId, companyName }) => {
                                         <div
                                             key={r._id}
                                             className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all ${isDone
-                                                    ? 'border-green-500/20 bg-green-500/5'
-                                                    : 'border-gray-700/60 bg-gray-800/30 hover:bg-gray-700/30'
+                                                ? 'border-green-500/20 bg-green-500/5'
+                                                : 'border-gray-700/60 bg-gray-800/30 hover:bg-gray-700/30'
                                                 }`}
                                         >
                                             {/* Checkbox */}

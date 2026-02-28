@@ -7,6 +7,7 @@ const InviteCode = require('../models/InviteCode');
 const auth = require('../middleware/auth');
 const passport = require('../config/passport');
 
+
 // ===== POST /api/auth/register =====
 router.post('/register', async (req, res) => {
     try {
@@ -134,21 +135,66 @@ router.get('/google',
 router.get('/google/callback',
     passport.authenticate('google', { failureRedirect: `${process.env.CLIENT_URL}/login?error=oauth_failed`, session: false }),
     (req, res) => {
-        // At this point, req.user is populated by passport with our MongoDB user
         const user = req.user;
 
-        // Create JWT with role (same as normal login)
+        // New Google user — needs invite code before account creation
+        if (user.isNewUser) {
+            const { name, email, googleId } = user.tempProfile;
+            const params = new URLSearchParams({ needs_invite: 'true', name, email, google_id: googleId });
+            return res.redirect(`${process.env.CLIENT_URL}/auth/callback?${params.toString()}`);
+        }
+
+        // Existing user — issue JWT and let them in
+        const token = jwt.sign(
+            { id: user._id, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+        res.redirect(`${process.env.CLIENT_URL}/auth/callback?token=${token}`);
+    }
+);
+
+
+// ===== POST /api/auth/google/complete — new Google user submits invite code =====
+router.post('/google/complete', async (req, res) => {
+    try {
+        const { name, email, google_id, invite_code } = req.body;
+
+        if (!invite_code) return res.status(403).json({ message: 'Invite code is required.' });
+        const code = await InviteCode.findOne({ code: invite_code.toUpperCase().trim() });
+        if (!code || !code.isValid()) {
+            return res.status(403).json({ message: 'Invalid or expired invite code.' });
+        }
+
+        // Make sure they haven't already registered while being redirected
+        let user = await User.findOne({ email });
+        if (!user) {
+            user = await User.create({
+                name,
+                email,
+                password: `google_oauth_${google_id}`,
+                college: 'YMCA',
+                role: 'student',
+            });
+            code.used_count += 1;
+            code.used_by.push(user._id);
+            await code.save();
+        }
+
         const token = jwt.sign(
             { id: user._id, role: user.role },
             process.env.JWT_SECRET,
             { expiresIn: '7d' }
         );
 
-        // Redirect to frontend with token in URL
-        // React will pick this up and store it in localStorage
-        res.redirect(`${process.env.CLIENT_URL}/auth/callback?token=${token}`);
+        res.json({
+            token,
+            user: { id: user._id, name: user.name, email: user.email, college: user.college, role: user.role },
+        });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
     }
-);
+});
 
 
 module.exports = router;

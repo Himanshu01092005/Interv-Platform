@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { COMPANIES, BADGES } from '../data/offCampusCompanies';
+import axios from 'axios';
 
 const difficultyStyle = {
     easy: 'text-green-400 bg-green-500/10 border-green-500/30',
@@ -8,14 +8,38 @@ const difficultyStyle = {
     hard: 'text-red-400 bg-red-500/10 border-red-500/30',
 };
 
+/**
+ * OffCampusCompanies — student-facing page.
+ * Now fetches from MongoDB via API instead of hardcoded JS file.
+ * Same design as before, fully editable by admin.
+ */
 const OffCampusCompanies = () => {
+    const [companies, setCompanies] = useState([]);
+    const [badges, setBadges] = useState(['All']);
+    const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('All');
     const [search, setSearch] = useState('');
 
-    const filtered = COMPANIES.filter(c => {
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const res = await axios.get('http://localhost:5000/api/admin/companies/public?type=off_campus');
+                setCompanies(res.data);
+                // Build badge list dynamically from data
+                const uniqueBadges = ['All', ...new Set(res.data.map(c => c.badge).filter(Boolean))];
+                setBadges(uniqueBadges);
+            } catch (err) {
+                console.error('Failed to load off-campus companies:', err);
+            }
+            setLoading(false);
+        };
+        load();
+    }, []);
+
+    const filtered = companies.filter(c => {
         const matchBadge = filter === 'All' || c.badge === filter;
         const matchSearch = c.name.toLowerCase().includes(search.toLowerCase()) ||
-            c.type.toLowerCase().includes(search.toLowerCase());
+            (c.company_type || '').toLowerCase().includes(search.toLowerCase());
         return matchBadge && matchSearch;
     });
 
@@ -31,11 +55,9 @@ const OffCampusCompanies = () => {
                         </Link>
                         <h1 className="text-3xl font-bold mt-3">🏢 Off-Campus Companies</h1>
                         <p className="text-gray-400 mt-1">
-                            Hiring process, skills, salary & practice interviews for top tech companies
+                            Hiring process, skills, salary &amp; practice interviews for top tech companies
                         </p>
                     </div>
-
-                    {/* Search */}
                     <input
                         type="text"
                         placeholder="🔍 Search company or type..."
@@ -47,7 +69,7 @@ const OffCampusCompanies = () => {
 
                 {/* Badge filters */}
                 <div className="flex flex-wrap gap-2 mb-8">
-                    {BADGES.map(badge => (
+                    {badges.map(badge => (
                         <button
                             key={badge}
                             onClick={() => setFilter(badge)}
@@ -61,53 +83,70 @@ const OffCampusCompanies = () => {
                     ))}
                 </div>
 
+                {/* Loading */}
+                {loading && (
+                    <div className="text-center py-20 text-gray-500">Loading companies...</div>
+                )}
+
                 {/* Company Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {filtered.map(company => (
-                        <Link
-                            key={company.id}
-                            to={`/off-campus/${company.id}`}
-                            className={`group relative bg-gradient-to-br ${company.color} border ${company.border} rounded-2xl p-6 hover:scale-[1.02] transition-all duration-200 cursor-pointer`}
-                        >
-                            {/* Badge */}
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${company.badgeColor} border border-current/20`}>
-                                {company.badge}
-                            </span>
+                {!loading && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        {filtered.map(company => (
+                            <Link
+                                key={company._id}
+                                to={`/off-campus/${company._id}`}
+                                className={`group relative bg-gradient-to-br ${company.color || 'from-gray-700/20 to-gray-600/20'} border ${company.border || 'border-gray-600/30'} rounded-2xl p-6 hover:scale-[1.02] transition-all duration-200 cursor-pointer`}
+                            >
+                                {/* Badge */}
+                                {company.badge && (
+                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border border-current/20 ${company.badge_color || 'bg-gray-500/20 text-gray-400'}`}>
+                                        {company.badge}
+                                    </span>
+                                )}
 
-                            {/* Company name */}
-                            <div className="flex items-center gap-3 mt-3 mb-2">
-                                <span className="text-3xl">{company.icon}</span>
-                                <h2 className="text-xl font-bold">{company.name}</h2>
-                            </div>
+                                {/* Company name */}
+                                <div className="flex items-center gap-3 mt-3 mb-2">
+                                    <span className="text-3xl">{company.icon || '🏢'}</span>
+                                    <h2 className="text-xl font-bold">{company.name}</h2>
+                                </div>
 
-                            {/* Meta */}
-                            <div className="flex flex-wrap gap-2 mb-3">
-                                <span className="text-xs text-gray-400 bg-gray-800/50 px-2 py-0.5 rounded-full">
-                                    📍 {company.location}
-                                </span>
-                                <span className="text-xs text-green-400 bg-green-500/10 px-2 py-0.5 rounded-full border border-green-500/20">
-                                    💰 {company.salary}
-                                </span>
-                            </div>
+                                {/* Meta */}
+                                <div className="flex flex-wrap gap-2 mb-3">
+                                    {company.location && (
+                                        <span className="text-xs text-gray-400 bg-gray-800/50 px-2 py-0.5 rounded-full">
+                                            📍 {company.location}
+                                        </span>
+                                    )}
+                                    {company.salary && (
+                                        <span className="text-xs text-green-400 bg-green-500/10 px-2 py-0.5 rounded-full border border-green-500/20">
+                                            💰 {company.salary}
+                                        </span>
+                                    )}
+                                </div>
 
-                            <p className="text-sm text-gray-400 line-clamp-2 mb-4">{company.description}</p>
+                                <p className="text-sm text-gray-400 line-clamp-2 mb-4">{company.description}</p>
 
-                            {/* Bottom row */}
-                            <div className="flex items-center justify-between">
-                                <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${difficultyStyle[company.difficulty]}`}>
-                                    {company.difficulty.toUpperCase()}
-                                </span>
-                                <span className="text-xs text-blue-400 group-hover:text-blue-300 transition-colors">
-                                    View details →
-                                </span>
-                            </div>
-                        </Link>
-                    ))}
-                </div>
+                                {/* Bottom row */}
+                                <div className="flex items-center justify-between">
+                                    {company.difficulty ? (
+                                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${difficultyStyle[company.difficulty] || 'text-gray-400 bg-gray-500/10 border-gray-500/30'}`}>
+                                            {company.difficulty.toUpperCase()}
+                                        </span>
+                                    ) : <span />}
+                                    <span className="text-xs text-blue-400 group-hover:text-blue-300 transition-colors">
+                                        View details →
+                                    </span>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                )}
 
-                {filtered.length === 0 && (
+                {!loading && filtered.length === 0 && (
                     <div className="text-center py-20 text-gray-600">
-                        No companies found for "{search || filter}"
+                        {companies.length === 0
+                            ? 'No off-campus companies added yet. Admin can add them from the Admin Panel.'
+                            : `No companies found for "${search || filter}"`}
                     </div>
                 )}
             </div>

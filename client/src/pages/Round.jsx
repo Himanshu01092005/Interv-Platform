@@ -2,7 +2,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import AptitudeRound from '../components/AptitudeRound';
-import DSARound from '../components/DSARound';
+import QuestionSheet from '../components/QuestionSheet';  // ← Striver-style list (no editor)
 import InterviewRoom from '../components/InterviewRoom';
 
 const Round = () => {
@@ -11,12 +11,8 @@ const Round = () => {
 
     useEffect(() => {
         axios.get(`http://localhost:5000/api/rounds/${roundId}`)
-            .then((res) => {
-                setRound(res.data);
-            })
-            .catch((err) => {
-                console.error('Error fetching round:', err);
-            });
+            .then((res) => { setRound(res.data); })
+            .catch((err) => { console.error('Error fetching round:', err); });
     }, [roundId]);
 
     if (!round) {
@@ -24,55 +20,35 @@ const Round = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6 pr-72">
+        <div className="min-h-screen bg-gray-950 text-white p-6">
             {/* Back link */}
             <Link
                 to={`/company/${id}`}
-                className="text-blue-500 hover:text-blue-700 text-sm mb-6 inline-block"
+                className="text-blue-400 hover:text-blue-300 text-sm mb-6 inline-block"
             >
                 ← Back to Company
             </Link>
 
             {/* Round Header */}
             <div className="mb-6">
-                <span className="text-xs text-blue-500 font-semibold uppercase">
+                <span className="text-xs text-blue-400 font-semibold uppercase">
                     Round {round.round_order}
                 </span>
-                <h1 className="text-2xl font-bold text-gray-800 capitalize">
-                    {round.round_type.replace('_', ' ')}
+                <h1 className="text-2xl font-bold text-white capitalize mt-1">
+                    {round.title || round.round_type.replace('_', ' ')}
                 </h1>
             </div>
 
             {/* Render the right component based on round type */}
             {round.round_type === 'aptitude' && <AptitudeRound round={round} />}
-            {round.round_type === 'dsa' && <DSARound round={round} />}
+            {round.round_type === 'dsa' && <QuestionSheet roundId={round._id} companyId={id} />}
             {round.round_type === 'ai_interview' && <InterviewRoom round={round} />}
+            {round.round_type === 'technical_mcq' && <AptitudeRound round={round} />}
 
-            {/* For other round types, show a placeholder */}
-            {round.round_type !== 'aptitude' && round.round_type !== 'dsa' && round.round_type !== 'ai_interview' && (
-                <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                    <p className="text-gray-500">This round type is coming soon!</p>
-
-                    {/* Show resources if available */}
-                    {round.resources && round.resources.length > 0 && (
-                        <div className="mt-4">
-                            <p className="text-xs text-gray-400 uppercase font-semibold mb-2">Resources</p>
-                            <ul className="space-y-1">
-                                {round.resources.map((res, i) => (
-                                    <li key={i}>
-                                        <a
-                                            href={res.link}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="text-sm text-blue-500 hover:text-blue-700"
-                                        >
-                                            📄 {res.title}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
+            {/* fallback */}
+            {!['aptitude', 'dsa', 'ai_interview', 'technical_mcq'].includes(round.round_type) && (
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+                    <p className="text-gray-400">This round type is coming soon!</p>
                 </div>
             )}
         </div>

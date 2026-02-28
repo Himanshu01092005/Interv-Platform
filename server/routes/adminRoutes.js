@@ -25,25 +25,64 @@ router.get('/companies', auth, isAdmin, async (req, res) => {
 // POST /api/admin/companies — create a new company
 router.post('/companies', auth, isAdmin, async (req, res) => {
     try {
-        const { name, logo, description, visiting_ymca } = req.body;
-        const company = await Company.create({ name, logo, description, visiting_ymca });
+        const {
+            name, icon, logo, description, visiting_ymca, is_off_campus,
+            company_type, badge, badge_color, color, border,
+            location, salary, difficulty, apply_link,
+            process, skills, tips, quick_interview,
+        } = req.body;
+        const company = await Company.create({
+            name, icon: icon || '🏢', logo, description,
+            visiting_ymca: visiting_ymca !== undefined ? visiting_ymca : !is_off_campus,
+            is_off_campus: is_off_campus || false,
+            company_type: company_type || 'Product',
+            badge: badge || '', badge_color: badge_color || '', color: color || '', border: border || '',
+            location: location || '', salary: salary || '',
+            difficulty: difficulty || '', apply_link: apply_link || '',
+            process: process || [], skills: skills || [], tips: tips || [],
+            quick_interview: quick_interview || {},
+        });
         res.status(201).json(company);
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
 });
 
-// PUT /api/admin/companies/:id — update a company
+// PUT /api/admin/companies/:id — update a company (full update)
 router.put('/companies/:id', auth, isAdmin, async (req, res) => {
     try {
-        const { name, logo, description, visiting_ymca } = req.body;
-        const company = await Company.findByIdAndUpdate(
-            req.params.id,
-            { name, logo, description, visiting_ymca },
-            { new: true }
-        );
+        const update = req.body; // accept all fields
+        const company = await Company.findByIdAndUpdate(req.params.id, update, { new: true });
         if (!company) return res.status(404).json({ message: 'Company not found' });
         res.json(company);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// PATCH /api/admin/companies/:id/visibility — toggle is_visible
+router.patch('/companies/:id/visibility', auth, isAdmin, async (req, res) => {
+    try {
+        const company = await Company.findById(req.params.id);
+        if (!company) return res.status(404).json({ message: 'Not found' });
+        company.is_visible = !company.is_visible;
+        await company.save();
+        res.json({ is_visible: company.is_visible, message: company.is_visible ? 'Company is now visible' : 'Company hidden' });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// PUBLIC: GET /api/admin/companies/public?type=off_campus|on_campus|all
+// Used by student-facing pages — only returns visible companies
+router.get('/companies/public', async (req, res) => {
+    try {
+        const { type } = req.query;
+        let filter = { is_visible: true };
+        if (type === 'off_campus') filter.is_off_campus = true;
+        if (type === 'on_campus') filter.is_off_campus = false;
+        const companies = await Company.find(filter).populate('rounds').sort({ name: 1 });
+        res.json(companies);
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -61,9 +100,36 @@ router.delete('/companies/:id', auth, isAdmin, async (req, res) => {
     }
 });
 
+// PUBLIC: GET /api/admin/companies/:id/public — get a single visible company by _id
+// Used by CompanyDetail page (no auth needed for students)
+router.get('/companies/:id/public', async (req, res) => {
+    try {
+        const company = await Company.findById(req.params.id).populate('rounds');
+        if (!company || company.is_visible === false) {
+            return res.status(404).json({ message: 'Company not found' });
+        }
+        res.json(company);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// PUBLIC: GET /api/admin/rounds/:roundId/public — get questions for a round
+// Used by QuestionSheet component (no auth needed for students)
+router.get('/rounds/:roundId/public', async (req, res) => {
+    try {
+        const round = await Round.findById(req.params.roundId);
+        if (!round) return res.status(404).json({ message: 'Round not found' });
+        res.json({ questions: round.questions || [], quiz_questions: round.quiz_questions || [] });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
 // ===========================
 // ROUND CRUD
 // ===========================
+
 
 // POST /api/admin/rounds — add a round to a company
 router.post('/rounds', auth, isAdmin, async (req, res) => {
@@ -94,7 +160,29 @@ router.delete('/rounds/:id', auth, isAdmin, async (req, res) => {
 // RESOURCE CRUD (admin)
 // ===========================
 
-// GET /api/admin/resources?company=google — list resources for a company (admin view)
+// GET /api/admin/resources/round/:roundId — list resources for a specific round (admin)
+router.get('/resources/round/:roundId', auth, isAdmin, async (req, res) => {
+    try {
+        const resources = await Resource.find({ round_id: req.params.roundId }).sort({ section: 1, order: 1, created_at: 1 });
+        res.json(resources);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// PUBLIC: GET /api/admin/resources/public?company=id — student-facing resources for a company
+router.get('/resources/public', async (req, res) => {
+    try {
+        const { company } = req.query;
+        if (!company) return res.json([]);
+        const resources = await Resource.find({ company, round_id: null }).sort({ section: 1, order: 1, created_at: 1 });
+        res.json(resources);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// GET /api/admin/resources?company=googleId — list resources for a company (admin view)
 router.get('/resources', auth, isAdmin, async (req, res) => {
     try {
         const { company } = req.query;

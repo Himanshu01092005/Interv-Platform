@@ -41,6 +41,7 @@ app.use('/api/companies', require('./routes/companies'));
 app.use('/api/rounds', require('./routes/rounds'));
 app.use('/api/results', require('./routes/results'));
 app.use('/api/payments', require('./routes/payments'));
+app.use('/api/seed', require('./routes/seedCompanies'));  // one-time data migration
 
 // Test Route
 app.get("/", (req, res) => {

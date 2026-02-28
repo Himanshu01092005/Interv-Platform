@@ -30,6 +30,19 @@ const AdminRoundManager = () => {
     const [quizEditId, setQuizEditId] = useState(null);
     const [quizSaving, setQuizSaving] = useState(false);
 
+    // ── Round resources ──
+    const EMPTY_RES = { title: '', url: '', platform: 'LeetCode', difficulty: 'Medium', topic: '', section: 'General' };
+    const [resources, setResources] = useState([]);
+    const [resForm, setResForm] = useState(EMPTY_RES);
+    const [resSaving, setResSaving] = useState(false);
+
+    const fetchResources = async () => {
+        try {
+            const res = await axios.get(`http://localhost:5000/api/admin/resources/round/${roundId}`, H);
+            setResources(res.data);
+        } catch (err) { console.error(err); }
+    };
+
     const fetchRound = async () => {
         setLoading(true);
         try {
@@ -39,7 +52,7 @@ const AdminRoundManager = () => {
         setLoading(false);
     };
 
-    useEffect(() => { fetchRound(); }, [roundId]);
+    useEffect(() => { fetchRound(); fetchResources(); }, [roundId]);
 
     // ──────── DSA Questions ────────
     const handleQSubmit = async (e) => {
@@ -103,6 +116,23 @@ const AdminRoundManager = () => {
         } catch (err) { alert('Failed'); }
     };
 
+    // ──────── Resources ────────
+    const handleResSubmit = async (e) => {
+        e.preventDefault();
+        setResSaving(true);
+        try {
+            await axios.post('http://localhost:5000/api/admin/resources', { ...resForm, round_id: roundId, company: '' }, H);
+            setResForm(EMPTY_RES);
+            fetchResources();
+        } catch (err) { alert(err.response?.data?.message || 'Failed'); }
+        setResSaving(false);
+    };
+    const handleResDelete = async (id) => {
+        if (!window.confirm('Delete this resource?')) return;
+        try { await axios.delete(`http://localhost:5000/api/admin/resources/${id}`, H); fetchResources(); }
+        catch (err) { alert('Failed'); }
+    };
+
     if (loading) return <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center">Loading...</div>;
     if (!round) return <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center">Round not found</div>;
 
@@ -118,10 +148,11 @@ const AdminRoundManager = () => {
                 </h1>
 
                 {/* Tabs */}
-                <div className="flex gap-2 mt-4 mb-6">
+                <div className="flex gap-2 mt-4 mb-6 flex-wrap">
                     {[
                         { key: 'questions', label: '📋 DSA / Problem Sheet', count: round.questions?.length },
                         { key: 'quiz', label: '🧠 Aptitude / MCQ', count: round.quiz_questions?.length },
+                        { key: 'resources', label: '🔗 Round Resources', count: resources.length },
                     ].map(({ key, label, count }) => (
                         <button
                             key={key}
@@ -298,6 +329,67 @@ const AdminRoundManager = () => {
                         </div>
                     </>
                 )}
+                {/* ══════════ ROUND RESOURCES TAB ══════════ */}
+                {activeTab === 'resources' && (
+                    <>
+                        <form onSubmit={handleResSubmit} className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 mb-6">
+                            <h2 className="font-bold text-sm text-gray-300 mb-4">➕ Add Resource Link</h2>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="sm:col-span-2">
+                                    <input required placeholder="Resource title *" value={resForm.title}
+                                        onChange={e => setResForm(f => ({ ...f, title: e.target.value }))}
+                                        className="w-full bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-blue-500"
+                                    />
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <input required placeholder="URL (LeetCode / GFG / YouTube link) *" value={resForm.url}
+                                        onChange={e => setResForm(f => ({ ...f, url: e.target.value }))}
+                                        className="w-full bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-blue-500"
+                                    />
+                                </div>
+                                <input placeholder="Topic (e.g. Arrays, DP)" value={resForm.topic}
+                                    onChange={e => setResForm(f => ({ ...f, topic: e.target.value }))}
+                                    className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-blue-500"
+                                />
+                                <input placeholder="Section (e.g. Week 1, Core DP)" value={resForm.section}
+                                    onChange={e => setResForm(f => ({ ...f, section: e.target.value }))}
+                                    className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-blue-500"
+                                />
+                                <select value={resForm.platform} onChange={e => setResForm(f => ({ ...f, platform: e.target.value }))}
+                                    className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-blue-500 cursor-pointer">
+                                    {PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
+                                </select>
+                                <select value={resForm.difficulty} onChange={e => setResForm(f => ({ ...f, difficulty: e.target.value }))}
+                                    className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-blue-500 cursor-pointer">
+                                    {DIFFICULTIES.map(d => <option key={d} value={d}>{d}</option>)}
+                                </select>
+                            </div>
+                            <button type="submit" disabled={resSaving}
+                                className="mt-4 w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-xl cursor-pointer disabled:opacity-50">
+                                {resSaving ? 'Adding...' : '➕ Add Resource'}
+                            </button>
+                        </form>
+
+                        <div className="space-y-2">
+                            {resources.length === 0 ? (
+                                <div className="text-center py-10 text-gray-600 border border-dashed border-gray-700 rounded-2xl">
+                                    No resources yet — add LeetCode/GFG links above
+                                </div>
+                            ) : resources.map((r, i) => (
+                                <div key={r._id} className="flex items-center gap-3 px-4 py-3 bg-gray-800/40 border border-gray-700/60 rounded-xl">
+                                    <span className="text-xs text-gray-600 w-5">{i + 1}</span>
+                                    <span className="flex-1 text-sm text-gray-200 truncate">{r.title}</span>
+                                    {r.topic && <span className="hidden sm:inline text-xs text-gray-500 bg-gray-700 px-2 py-0.5 rounded-full">{r.topic}</span>}
+                                    <span className={`text-xs font-semibold ${DIFF_COLORS[r.difficulty]}`}>{r.difficulty}</span>
+                                    <span className="text-xs text-gray-500">{r.platform}</span>
+                                    <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline">Open ↗</a>
+                                    <button onClick={() => handleResDelete(r._id)} className="text-xs text-red-400 hover:text-red-300 cursor-pointer">Delete</button>
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
+
             </div>
         </div>
     );

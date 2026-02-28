@@ -146,6 +146,95 @@ const Company = () => {
             {/* Roadmap Title */}
             <h2 className="text-xl font-bold text-gray-800 mb-6">Interview Roadmap</h2>
 
+            {/* ─── On-Campus Info Panel ─── */}
+            {(company.ctc_package || company.cutoff_cgpa || company.visit_month || company.roles_offered?.length > 0 || company.cutoff_branches?.length > 0 || company.bond || company.work_mode || company.senior_tips?.length > 0) && (
+                <div className="mb-8 space-y-5">
+                    {/* Quick stats row */}
+                    {(company.ctc_package || company.cutoff_cgpa || company.visit_month || company.work_mode || company.bond) && (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                            {company.ctc_package && (
+                                <div className="bg-green-50 border border-green-200 rounded-xl p-3 text-center">
+                                    <p className="text-lg">💰</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">CTC Package</p>
+                                    <p className="text-sm font-bold text-green-700 mt-0.5">{company.ctc_package}</p>
+                                </div>
+                            )}
+                            {company.cutoff_cgpa && (
+                                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center">
+                                    <p className="text-lg">📊</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">Min CGPA</p>
+                                    <p className="text-sm font-bold text-blue-700 mt-0.5">{company.cutoff_cgpa}</p>
+                                </div>
+                            )}
+                            {(company.visit_month || company.visit_year) && (
+                                <div className="bg-purple-50 border border-purple-200 rounded-xl p-3 text-center">
+                                    <p className="text-lg">📅</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">Visits YMCA</p>
+                                    <p className="text-sm font-bold text-purple-700 mt-0.5">
+                                        {[company.visit_month, company.visit_year].filter(Boolean).join(' ')}
+                                    </p>
+                                </div>
+                            )}
+                            {company.work_mode && (
+                                <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 text-center">
+                                    <p className="text-lg">🏢</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">Work Mode</p>
+                                    <p className="text-sm font-bold text-orange-700 mt-0.5">{company.work_mode}</p>
+                                </div>
+                            )}
+                            {company.bond && (
+                                <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
+                                    <p className="text-lg">📋</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">Bond</p>
+                                    <p className="text-sm font-bold text-red-700 mt-0.5">{company.bond}</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Roles + Branches */}
+                    <div className="flex flex-wrap gap-4">
+                        {company.roles_offered?.length > 0 && (
+                            <div className="flex-1 min-w-48">
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">💼 Roles Offered</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {company.roles_offered.map((role, i) => (
+                                        <span key={i} className="text-sm px-3 py-1 bg-blue-100 text-blue-800 rounded-full font-medium">{role}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {company.cutoff_branches?.length > 0 && (
+                            <div className="flex-1 min-w-48">
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">🎓 Eligible Branches</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {company.cutoff_branches.map((branch, i) => (
+                                        <span key={i} className="text-sm px-3 py-1 bg-gray-100 text-gray-700 rounded-full">{branch}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Senior Tips */}
+                    {company.senior_tips?.length > 0 && (
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-5">
+                            <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                <span>💡</span> Senior Tips & Experiences
+                            </h3>
+                            <ul className="space-y-2">
+                                {company.senior_tips.map((tip, i) => (
+                                    <li key={i} className="flex items-start gap-2.5 text-sm text-gray-700">
+                                        <span className="text-yellow-500 flex-shrink-0 mt-0.5">→</span>
+                                        {tip}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Timeline */}
             <div className="relative">
                 {company.rounds.map((round, index) => {
