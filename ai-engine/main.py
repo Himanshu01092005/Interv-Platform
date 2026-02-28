@@ -23,10 +23,15 @@ client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 # ===== Initialize FastAPI =====
 app = FastAPI()
 
+# Get base URL (e.g., https://interv.in)
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+# Generate the www version just in case (e.g., https://www.interv.in)
+www_frontend_url = frontend_url.replace("https://", "https://www.") if "https://" in frontend_url else frontend_url
+
 # Allow our React frontend to call this API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:5173")],   # Vite dev server or Prod URL
+    allow_origins=[frontend_url, www_frontend_url],   # Allow both interv.in and www.interv.in
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
