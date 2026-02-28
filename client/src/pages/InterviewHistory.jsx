@@ -27,7 +27,7 @@ const InterviewHistory = () => {
     useEffect(() => {
         const fetch = async () => {
             try {
-                const res = await axios.get('http://localhost:5000/api/results/my', {
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/results/my`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 setResults(res.data);

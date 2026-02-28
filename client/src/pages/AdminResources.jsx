@@ -38,7 +38,7 @@ const AdminResources = () => {
 
     // Load all companies from MongoDB
     useEffect(() => {
-        axios.get('http://localhost:5000/api/admin/companies', H)
+        axios.get(`${import.meta.env.VITE_API_URL}/admin/companies`, H)
             .then(res => {
                 setAllCompanies(res.data);
                 if (res.data.length > 0) {
@@ -54,7 +54,7 @@ const AdminResources = () => {
         if (!companyId) return;
         setLoading(true);
         try {
-            const res = await axios.get(`http://localhost:5000/api/admin/resources?company=${companyId}`, H);
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/resources?company=${companyId}`, H);
             setResources(res.data);
         } catch (err) { console.error(err); }
         setLoading(false);
@@ -78,9 +78,9 @@ const AdminResources = () => {
         setSaving(true);
         try {
             if (editId) {
-                await axios.put(`http://localhost:5000/api/admin/resources/${editId}`, form, H);
+                await axios.put(`${import.meta.env.VITE_API_URL}/admin/resources/${editId}`, form, H);
             } else {
-                await axios.post('http://localhost:5000/api/admin/resources', form, H);
+                await axios.post(`${import.meta.env.VITE_API_URL}/admin/resources`, form, H);
             }
             setForm({ ...EMPTY_FORM, company: selectedCompany?._id || '' });
             setEditId(null);
@@ -99,7 +99,7 @@ const AdminResources = () => {
 
     const handleDelete = async (id) => {
         try {
-            await axios.delete(`http://localhost:5000/api/admin/resources/${id}`, H);
+            await axios.delete(`${import.meta.env.VITE_API_URL}/admin/resources/${id}`, H);
             setDeleteConfirm(null);
             await fetchResources(selectedCompany._id);
         } catch (err) {

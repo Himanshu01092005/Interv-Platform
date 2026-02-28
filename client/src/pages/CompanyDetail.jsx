@@ -22,7 +22,7 @@ const CompanyDetail = () => {
     const [rightTab, setRightTab] = useState('practice'); // 'practice' | 'overview'
 
     useEffect(() => {
-        axios.get(`http://localhost:5000/api/admin/companies/${companyId}/public`)
+        axios.get(`${import.meta.env.VITE_API_URL}/admin/companies/${companyId}/public`)
             .then(res => { setCompany(res.data); setLoading(false); })
             .catch(() => setLoading(false));
     }, [companyId]);

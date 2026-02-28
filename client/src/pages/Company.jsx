@@ -23,7 +23,7 @@ const Company = () => {
     const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
 
     useEffect(() => {
-        axios.get(`http://localhost:5000/api/companies/${id}`)
+        axios.get(`${import.meta.env.VITE_API_URL}/companies/${id}`)
             .then((res) => {
                 setCompany(res.data);
             })
@@ -43,7 +43,7 @@ const Company = () => {
 
         try {
             // Step 1: Create order on your backend
-            const { data } = await axios.post('http://localhost:5000/api/payments/create-order', {
+            const { data } = await axios.post(`${import.meta.env.VITE_API_URL}/payments/create-order`, {
                 amount: 1,
             }, authHeaders);
 
@@ -59,7 +59,7 @@ const Company = () => {
                 // Step 3: On successful payment → verify on backend
                 handler: async function (response) {
                     try {
-                        const verifyRes = await axios.post('http://localhost:5000/api/payments/verify', {
+                        const verifyRes = await axios.post(`${import.meta.env.VITE_API_URL}/payments/verify`, {
                             razorpay_order_id: response.razorpay_order_id,
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_signature: response.razorpay_signature,

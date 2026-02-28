@@ -18,7 +18,7 @@ export const AuthProvider = ({ children }) => {
         const loadUser = async () => {
             if (token) {
                 try {
-                    const res = await axios.get('http://localhost:5000/api/auth/me', {
+                    const res = await axios.get(`${import.meta.env.VITE_API_URL}/auth/me`, {
                         headers: { Authorization: `Bearer ${token}` },
                     });
                     setUser(res.data);
@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }) => {
     const refreshUser = async () => {
         if (token) {
             try {
-                const res = await axios.get('http://localhost:5000/api/auth/me', {
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/auth/me`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 setUser(res.data);

@@ -77,7 +77,7 @@ const Home = () => {
     const { user, logout } = useAuth();
 
     useEffect(() => {
-        axios.get('http://localhost:5000/api/companies')
+        axios.get(`${import.meta.env.VITE_API_URL}/companies`)
             .then(res => { setCompanies(res.data); setLoading(false); })
             .catch(() => setLoading(false));
     }, []);

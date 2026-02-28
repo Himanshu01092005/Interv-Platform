@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 
-const AI_ENGINE_URL = 'http://localhost:8000';
+const AI_ENGINE_URL = `${import.meta.env.VITE_AI_URL}`;
 
 const InterviewRoom = ({ round }) => {
     const { token, user, refreshUser } = useAuth();
@@ -224,7 +224,7 @@ const InterviewRoom = ({ round }) => {
                         ? `${quickConfig.role} • ${quickConfig.level} • ${quickConfig.difficulty}`
                         : round?.name || 'Practice Interview';
 
-                    await axios.post('http://localhost:5000/api/results/save', {
+                    await axios.post(`${import.meta.env.VITE_API_URL}/results/save`, {
                         round_id: round?._id || null,
                         session_id: sessionId,
                         evaluation: evalData,
@@ -238,7 +238,7 @@ const InterviewRoom = ({ round }) => {
 
                 // Step 3: Deduct 1 credit from the user's account
                 try {
-                    await axios.post('http://localhost:5000/api/users/use-credit', {}, authHeaders);
+                    await axios.post(`${import.meta.env.VITE_API_URL}/users/use-credit`, {}, authHeaders);
                     await refreshUser();  // sync credits in AuthContext
                     console.log('Credit deducted.');
                 } catch (creditError) {

@@ -23,7 +23,7 @@ const OffCampusCompanies = () => {
     useEffect(() => {
         const load = async () => {
             try {
-                const res = await axios.get('http://localhost:5000/api/admin/companies/public?type=off_campus');
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/companies/public?type=off_campus`);
                 setCompanies(res.data);
                 // Build badge list dynamically from data
                 const uniqueBadges = ['All', ...new Set(res.data.map(c => c.badge).filter(Boolean))];

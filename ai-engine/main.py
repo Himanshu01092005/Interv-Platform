@@ -26,7 +26,7 @@ app = FastAPI()
 # Allow our React frontend to call this API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],   # Vite dev server
+    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:5173")],   # Vite dev server or Prod URL
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

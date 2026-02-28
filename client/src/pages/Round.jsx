@@ -10,7 +10,7 @@ const Round = () => {
     const [round, setRound] = useState(null);
 
     useEffect(() => {
-        axios.get(`http://localhost:5000/api/rounds/${roundId}`)
+        axios.get(`${import.meta.env.VITE_API_URL}/rounds/${roundId}`)
             .then((res) => { setRound(res.data); })
             .catch((err) => { console.error('Error fetching round:', err); });
     }, [roundId]);

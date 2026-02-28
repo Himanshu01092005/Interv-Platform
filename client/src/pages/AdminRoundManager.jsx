@@ -38,7 +38,7 @@ const AdminRoundManager = () => {
 
     const fetchResources = async () => {
         try {
-            const res = await axios.get(`http://localhost:5000/api/admin/resources/round/${roundId}`, H);
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/resources/round/${roundId}`, H);
             setResources(res.data);
         } catch (err) { console.error(err); }
     };
@@ -46,7 +46,7 @@ const AdminRoundManager = () => {
     const fetchRound = async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`http://localhost:5000/api/admin/rounds/${roundId}`, H);
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}`, H);
             setRound(res.data);
         } catch (err) { console.error(err); }
         setLoading(false);
@@ -60,9 +60,9 @@ const AdminRoundManager = () => {
         setQSaving(true);
         try {
             if (qEditId) {
-                await axios.put(`http://localhost:5000/api/admin/rounds/${roundId}/questions/${qEditId}`, qForm, H);
+                await axios.put(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}/questions/${qEditId}`, qForm, H);
             } else {
-                await axios.post(`http://localhost:5000/api/admin/rounds/${roundId}/questions`, qForm, H);
+                await axios.post(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}/questions`, qForm, H);
             }
             setQForm(EMPTY_Q);
             setQEditId(null);
@@ -80,7 +80,7 @@ const AdminRoundManager = () => {
     const handleQDelete = async (qId) => {
         if (!window.confirm('Delete this question?')) return;
         try {
-            await axios.delete(`http://localhost:5000/api/admin/rounds/${roundId}/questions/${qId}`, H);
+            await axios.delete(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}/questions/${qId}`, H);
             await fetchRound();
         } catch (err) { alert('Failed'); }
     };
@@ -91,9 +91,9 @@ const AdminRoundManager = () => {
         setQuizSaving(true);
         try {
             if (quizEditId) {
-                await axios.put(`http://localhost:5000/api/admin/rounds/${roundId}/quiz/${quizEditId}`, quizForm, H);
+                await axios.put(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}/quiz/${quizEditId}`, quizForm, H);
             } else {
-                await axios.post(`http://localhost:5000/api/admin/rounds/${roundId}/quiz`, quizForm, H);
+                await axios.post(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}/quiz`, quizForm, H);
             }
             setQuizForm(EMPTY_QUIZ);
             setQuizEditId(null);
@@ -111,7 +111,7 @@ const AdminRoundManager = () => {
     const handleQuizDelete = async (qId) => {
         if (!window.confirm('Delete this quiz question?')) return;
         try {
-            await axios.delete(`http://localhost:5000/api/admin/rounds/${roundId}/quiz/${qId}`, H);
+            await axios.delete(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}/quiz/${qId}`, H);
             await fetchRound();
         } catch (err) { alert('Failed'); }
     };
@@ -121,7 +121,7 @@ const AdminRoundManager = () => {
         e.preventDefault();
         setResSaving(true);
         try {
-            await axios.post('http://localhost:5000/api/admin/resources', { ...resForm, round_id: roundId, company: '' }, H);
+            await axios.post(`${import.meta.env.VITE_API_URL}/admin/resources`, { ...resForm, round_id: roundId, company: '' }, H);
             setResForm(EMPTY_RES);
             fetchResources();
         } catch (err) { alert(err.response?.data?.message || 'Failed'); }
@@ -129,7 +129,7 @@ const AdminRoundManager = () => {
     };
     const handleResDelete = async (id) => {
         if (!window.confirm('Delete this resource?')) return;
-        try { await axios.delete(`http://localhost:5000/api/admin/resources/${id}`, H); fetchResources(); }
+        try { await axios.delete(`${import.meta.env.VITE_API_URL}/admin/resources/${id}`, H); fetchResources(); }
         catch (err) { alert('Failed'); }
     };
 

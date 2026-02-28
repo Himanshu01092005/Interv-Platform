@@ -20,7 +20,7 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const res = await axios.get('http://localhost:5000/api/auth/me', authHeaders);
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/auth/me`, authHeaders);
                 setProfile(res.data);
             } catch (err) {
                 console.error('Failed to load profile:', err);
@@ -33,7 +33,7 @@ const Dashboard = () => {
     const handleRecharge = async () => {
         setPayingRecharge(true);
         try {
-            const { data } = await axios.post('http://localhost:5000/api/payments/create-order', {
+            const { data } = await axios.post(`${import.meta.env.VITE_API_URL}/payments/create-order`, {
                 amount: 1,
             }, authHeaders);
 
@@ -46,7 +46,7 @@ const Dashboard = () => {
                 order_id: data.order_id,
                 handler: async function (response) {
                     try {
-                        const verifyRes = await axios.post('http://localhost:5000/api/payments/verify', {
+                        const verifyRes = await axios.post(`${import.meta.env.VITE_API_URL}/payments/verify`, {
                             razorpay_order_id: response.razorpay_order_id,
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_signature: response.razorpay_signature,
@@ -113,7 +113,7 @@ const Dashboard = () => {
 
         try {
             const res = await axios.post(
-                'http://localhost:5000/api/users/upload-resume',
+                `${import.meta.env.VITE_API_URL}/users/upload-resume`,
                 formData,
                 {
                     headers: {

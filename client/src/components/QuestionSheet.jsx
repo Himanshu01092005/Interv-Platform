@@ -75,7 +75,7 @@ const QuestionSheet = ({ roundId, roundTitle, roundType }) => {
     useEffect(() => {
         const load = async () => {
             try {
-                const res = await axios.get(`http://localhost:5000/api/admin/rounds/${roundId}/public`);
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}/public`);
                 setQuestions(res.data.questions || []);
             } catch (err) {
                 console.error('Failed to load questions:', err);

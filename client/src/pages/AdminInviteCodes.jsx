@@ -18,7 +18,7 @@ const AdminInviteCodes = () => {
     const fetch = async () => {
         setLoading(true);
         try {
-            const res = await axios.get('http://localhost:5000/api/admin/invite-codes', H);
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/invite-codes`, H);
             setCodes(res.data);
         } catch (err) { console.error(err); }
         setLoading(false);
@@ -30,7 +30,7 @@ const AdminInviteCodes = () => {
         e.preventDefault();
         setSaving(true);
         try {
-            await axios.post('http://localhost:5000/api/admin/invite-codes', {
+            await axios.post(`${import.meta.env.VITE_API_URL}/admin/invite-codes`, {
                 label: form.label,
                 max_uses: Number(form.max_uses),
                 custom_code: form.custom_code || undefined,
@@ -46,7 +46,7 @@ const AdminInviteCodes = () => {
 
     const handleDeactivate = async (id, is_active) => {
         try {
-            await axios.put(`http://localhost:5000/api/admin/invite-codes/${id}`, { is_active: !is_active }, H);
+            await axios.put(`${import.meta.env.VITE_API_URL}/admin/invite-codes/${id}`, { is_active: !is_active }, H);
             await fetch();
         } catch (err) { alert('Failed'); }
     };
@@ -54,14 +54,14 @@ const AdminInviteCodes = () => {
     const handleDelete = async (id) => {
         if (!window.confirm('Delete this invite code permanently?')) return;
         try {
-            await axios.delete(`http://localhost:5000/api/admin/invite-codes/${id}`, H);
+            await axios.delete(`${import.meta.env.VITE_API_URL}/admin/invite-codes/${id}`, H);
             await fetch();
         } catch (err) { alert('Failed'); }
     };
 
     const handleSaveEdit = async (id) => {
         try {
-            await axios.put(`http://localhost:5000/api/admin/invite-codes/${id}`, editForm, H);
+            await axios.put(`${import.meta.env.VITE_API_URL}/admin/invite-codes/${id}`, editForm, H);
             setEditId(null);
             await fetch();
         } catch (err) { alert('Failed'); }

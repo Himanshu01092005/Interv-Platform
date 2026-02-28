@@ -33,7 +33,7 @@ const Login = () => {
         setError('');
         setLoading(true);
         try {
-            const res = await axios.post('http://localhost:5000/api/auth/login', { email, password });
+            const res = await axios.post(`${import.meta.env.VITE_API_URL}/auth/login`, { email, password });
             login(res.data.token, res.data.user);
             navigate('/');
         } catch (err) {
@@ -106,7 +106,7 @@ const Login = () => {
                 </div>
 
                 {/* Google */}
-                <a href="http://localhost:5000/api/auth/google"
+                <a href={`${import.meta.env.VITE_API_URL}/auth/google`}
                     className="flex items-center justify-center gap-3 w-full bg-white/[0.05] border border-white/10 rounded-xl py-3 hover:bg-white/[0.10] hover:border-white/20 transition-all duration-200 text-sm font-medium text-gray-300 cursor-pointer">
                     <svg width="18" height="18" viewBox="0 0 48 48">
                         <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.2l6.8-6.8C35.8 2.3 30.2 0 24 0 14.8 0 6.9 5.4 3 13.3l7.9 6.1C12.7 13.4 17.9 9.5 24 9.5z" />

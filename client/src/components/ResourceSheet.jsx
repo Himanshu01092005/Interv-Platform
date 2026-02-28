@@ -38,7 +38,7 @@ const ResourceSheet = ({ companyId, companyName }) => {
             try {
                 // companyId is the MongoDB _id from the URL params
                 const res = await axios.get(
-                    `http://localhost:5000/api/admin/resources/public?company=${companyId}`
+                    `${import.meta.env.VITE_API_URL}/admin/resources/public?company=${companyId}`
                 );
                 setResources(res.data);
             } catch (err) {

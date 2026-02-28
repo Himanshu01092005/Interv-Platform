@@ -37,7 +37,7 @@ const AdminDashboard = () => {
 
     const fetchCompanies = async () => {
         try {
-            const res = await axios.get('http://localhost:5000/api/admin/companies', authHeaders);
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/companies`, authHeaders);
             setCompanies(res.data);
         } catch (err) {
             console.error('Failed to fetch companies:', err);
@@ -51,7 +51,7 @@ const AdminDashboard = () => {
         e.preventDefault();
         setAddingCompany(true);
         try {
-            await axios.post('http://localhost:5000/api/admin/companies', {
+            await axios.post(`${import.meta.env.VITE_API_URL}/admin/companies`, {
                 ...newCompany,
                 visiting_ymca: !newCompany.is_off_campus,
             }, authHeaders);
@@ -80,7 +80,7 @@ const AdminDashboard = () => {
                     ? editingCompany.senior_tips.split('\n').map(s => s.trim()).filter(Boolean)
                     : editingCompany.senior_tips,
             };
-            await axios.put(`http://localhost:5000/api/admin/companies/${editingCompany._id}`, payload, authHeaders);
+            await axios.put(`${import.meta.env.VITE_API_URL}/admin/companies/${editingCompany._id}`, payload, authHeaders);
             setEditingCompany(null);
             fetchCompanies();
         } catch (err) {
@@ -91,7 +91,7 @@ const AdminDashboard = () => {
     const handleDeleteCompany = async (id, name) => {
         if (!window.confirm(`Delete "${name}" and all its rounds?`)) return;
         try {
-            await axios.delete(`http://localhost:5000/api/admin/companies/${id}`, authHeaders);
+            await axios.delete(`${import.meta.env.VITE_API_URL}/admin/companies/${id}`, authHeaders);
             fetchCompanies();
         } catch (err) {
             alert('Failed to delete');
@@ -101,7 +101,7 @@ const AdminDashboard = () => {
     const handleSeedCompanies = async () => {
         if (!window.confirm('This will add all 9 classic off-campus companies (Google, Amazon, Microsoft, etc.) to the database. Existing companies with the same name will be skipped. Continue?')) return;
         try {
-            const res = await axios.post('http://localhost:5000/api/seed/companies');
+            const res = await axios.post(`${import.meta.env.VITE_API_URL}/seed/companies`);
             alert(res.data.message);
             fetchCompanies();
         } catch (err) {
@@ -113,7 +113,7 @@ const AdminDashboard = () => {
         e.preventDefault();
         setAddingRound(true);
         try {
-            await axios.post('http://localhost:5000/api/admin/rounds', {
+            await axios.post(`${import.meta.env.VITE_API_URL}/admin/rounds`, {
                 ...newRound,
                 company_id: selectedCompanyId,
             }, authHeaders);
@@ -129,7 +129,7 @@ const AdminDashboard = () => {
     const handleDeleteRound = async (roundId) => {
         if (!window.confirm('Delete this round?')) return;
         try {
-            await axios.delete(`http://localhost:5000/api/admin/rounds/${roundId}`, authHeaders);
+            await axios.delete(`${import.meta.env.VITE_API_URL}/admin/rounds/${roundId}`, authHeaders);
             fetchCompanies();
         } catch (err) {
             alert('Failed to delete round');
@@ -138,7 +138,7 @@ const AdminDashboard = () => {
 
     const handleToggleVisibility = async (id) => {
         try {
-            await axios.patch(`http://localhost:5000/api/admin/companies/${id}/visibility`, {}, authHeaders);
+            await axios.patch(`${import.meta.env.VITE_API_URL}/admin/companies/${id}/visibility`, {}, authHeaders);
             fetchCompanies();
         } catch (err) { alert('Failed to toggle visibility'); }
     };

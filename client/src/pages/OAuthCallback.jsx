@@ -40,7 +40,7 @@ const OAuthCallback = () => {
 
         const fetchAndLogin = async () => {
             try {
-                const res = await axios.get('http://localhost:5000/api/auth/me', {
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/auth/me`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 login(token, res.data);
@@ -59,7 +59,7 @@ const OAuthCallback = () => {
         setError('');
         setLoading(true);
         try {
-            const res = await axios.post('http://localhost:5000/api/auth/google/complete', {
+            const res = await axios.post(`${import.meta.env.VITE_API_URL}/auth/google/complete`, {
                 name: googleName,
                 email: googleEmail,
                 google_id: googleId,
