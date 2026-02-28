@@ -57,7 +57,7 @@ const QuickInterview = () => {
 
     return (
         <div className="min-h-screen bg-gray-950 text-white px-4 py-10">
-            <div className="max-w-3xl mx-auto">
+            <div className="max-w-[1200px] mx-auto">
 
                 {/* Header */}
                 <div className="mb-10">
@@ -79,8 +79,8 @@ const QuickInterview = () => {
                                 key={r.id}
                                 onClick={() => setRole(r.id)}
                                 className={`flex flex-col items-start p-4 rounded-xl border text-left transition-all cursor-pointer ${role === r.id
-                                        ? 'border-blue-500 bg-blue-500/10'
-                                        : 'border-gray-700 bg-gray-800/50 hover:border-gray-500'
+                                    ? 'border-blue-500 bg-blue-500/10'
+                                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-500'
                                     }`}
                             >
                                 <span className="text-2xl mb-2">{r.icon}</span>
@@ -102,8 +102,8 @@ const QuickInterview = () => {
                                 key={l.id}
                                 onClick={() => setLevel(l.id)}
                                 className={`flex flex-col items-start p-4 rounded-xl border text-left transition-all cursor-pointer ${level === l.id
-                                        ? 'border-purple-500 bg-purple-500/10'
-                                        : 'border-gray-700 bg-gray-800/50 hover:border-gray-500'
+                                    ? 'border-purple-500 bg-purple-500/10'
+                                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-500'
                                     }`}
                             >
                                 <span className="text-2xl mb-2">{l.icon}</span>
@@ -145,8 +145,8 @@ const QuickInterview = () => {
                                 key={d.id}
                                 onClick={() => setDuration(d.id)}
                                 className={`px-6 py-3 rounded-xl border font-semibold text-sm transition-all cursor-pointer ${duration === d.id
-                                        ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-                                        : 'border-gray-700 bg-gray-800/50 hover:border-gray-500 text-gray-400'
+                                    ? 'border-blue-500 bg-blue-500/10 text-blue-400'
+                                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-500 text-gray-400'
                                     }`}
                             >
                                 ⏱️ {d.label}
@@ -178,8 +178,8 @@ const QuickInterview = () => {
                         onClick={handleStart}
                         disabled={!canStart}
                         className={`px-8 py-4 rounded-2xl font-bold text-lg transition-all cursor-pointer ${canStart
-                                ? 'bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 scale-100 hover:scale-105'
-                                : 'bg-gray-800 text-gray-600 cursor-not-allowed'
+                            ? 'bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 scale-100 hover:scale-105'
+                            : 'bg-gray-800 text-gray-600 cursor-not-allowed'
                             }`}
                     >
                         🚀 Start Interview

@@ -117,7 +117,7 @@ const Company = () => {
                     <div className="flex-1" />
                     <div className="skeleton h-4 w-32 rounded-lg" />
                 </nav>
-                <div className="max-w-3xl mx-auto px-6 py-10 space-y-4">
+                <div className="max-w-[1200px] mx-auto px-6 py-10 space-y-4">
                     <div className="skeleton h-28 rounded-2xl" />
                     {[1, 2, 3].map(i => <SkeletonCard key={i} />)}
                 </div>
@@ -131,14 +131,14 @@ const Company = () => {
             {/* ─── Nav ─── */}
             <nav className="sticky top-0 z-40 border-b border-white/[0.06]"
                 style={{ background: 'rgba(8,8,15,0.85)', backdropFilter: 'blur(20px)' }}>
-                <div className="max-w-3xl mx-auto px-6 h-16 flex items-center gap-4">
+                <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center gap-4">
                     <Link to="/"><img src={Logo} alt="Interv" className="h-7 object-contain" /></Link>
                     <span className="text-white/20 text-lg">/</span>
                     <span className="text-gray-400 text-sm font-medium truncate">{company.name}</span>
                 </div>
             </nav>
 
-            <div className="max-w-3xl mx-auto px-6 py-8">
+            <div className="max-w-[1200px] mx-auto px-6 py-8">
                 {/* Back */}
                 <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-white transition-colors mb-6 group">
                     <span className="group-hover:-translate-x-0.5 transition-transform">←</span> Back to Companies

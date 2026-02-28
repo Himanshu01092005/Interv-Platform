@@ -60,7 +60,7 @@ const InterviewHistory = () => {
 
     return (
         <div className="min-h-screen bg-gray-950 text-white px-4 py-10">
-            <div className="max-w-4xl mx-auto">
+            <div className="max-w-[1200px] mx-auto">
 
                 {/* Header */}
                 <div className="mb-8">

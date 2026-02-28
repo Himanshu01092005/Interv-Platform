@@ -97,7 +97,7 @@ const Home = () => {
             {/* ─── Nav ─── */}
             <nav className="sticky top-0 z-40 border-b border-white/[0.06]"
                 style={{ background: 'rgba(8,8,15,0.85)', backdropFilter: 'blur(20px)' }}>
-                <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+                <div className="max-w-[1400px] mx-auto px-6 lg:px-12 h-16 flex items-center justify-between">
                     <img src={Logo} alt="Interv" className="h-7 object-contain" />
                     <div className="flex items-center gap-2">
                         <Link to="/dashboard"
@@ -123,7 +123,7 @@ const Home = () => {
                 </div>
             </nav>
 
-            <div className="max-w-6xl mx-auto px-6 py-10">
+            <div className="max-w-[1400px] mx-auto px-6 lg:px-12 py-10">
 
                 {/* ─── Hero ─── */}
                 <div className="mb-10 animate-fade-in-up">
