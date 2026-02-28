@@ -1,9 +1,22 @@
 import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext';
+import { useSearchParams } from 'react-router-dom';
 
 const AI_ENGINE_URL = 'http://localhost:8000';
 
 const InterviewRoom = ({ round }) => {
+    const { token, user, refreshUser } = useAuth();
+    const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
+    // Read quick interview config from URL params (set by QuickInterview setup page)
+    const [searchParams] = useSearchParams();
+    const quickConfig = {
+        role: searchParams.get('role'),
+        level: searchParams.get('level'),
+        difficulty: searchParams.get('difficulty'),
+        duration: searchParams.get('duration'),
+        useResume: searchParams.get('useResume') !== 'false',
+    };
     const [isListening, setIsListening] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [isThinking, setIsThinking] = useState(false);
@@ -17,6 +30,13 @@ const InterviewRoom = ({ round }) => {
     ]);
     const [sessionId] = useState(() => `session-${Date.now()}`);
 
+    // Accumulated final transcript across multiple recognition results
+    const accumulatedRef = useRef('');
+    // Whether to restart recognition after onend (for auto-restart)
+    const shouldRestartRef = useRef(false);
+    // Silence timer — fires 2s after last speech to auto-submit
+    const silenceTimerRef = useRef(null);
+
     const recognitionRef = useRef(null);
     const audioRef = useRef(null);
     const chatEndRef = useRef(null);
@@ -25,6 +45,14 @@ const InterviewRoom = ({ round }) => {
     useEffect(() => {
         chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [chatHistory]);
+
+    // ===== Helper: stop mic and submit transcript =====
+    const stopAndSubmit = () => {
+        if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+        shouldRestartRef.current = false;
+        recognitionRef.current?.stop();
+        // onend will fire after stop() and submit accumulatedRef.current
+    };
 
     // ===== Initialize Speech Recognition =====
     useEffect(() => {
@@ -36,54 +64,75 @@ const InterviewRoom = ({ round }) => {
         }
 
         const recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = true;
+        recognition.continuous = true;        // keep listening across pauses
+        recognition.interimResults = true;     // show live words as you speak
         recognition.lang = 'en-US';
+        recognition.maxAlternatives = 1;
 
         recognition.onresult = (event) => {
-            let interimTranscript = '';
-            let finalTranscript = '';
+            let interimText = '';
 
             for (let i = event.resultIndex; i < event.results.length; i++) {
                 const result = event.results[i];
                 if (result.isFinal) {
-                    finalTranscript += result[0].transcript;
+                    accumulatedRef.current += result[0].transcript + ' ';
                 } else {
-                    interimTranscript += result[0].transcript;
+                    interimText += result[0].transcript;
                 }
             }
 
-            if (finalTranscript) {
-                setUserMessage(finalTranscript);
-                setTranscript(finalTranscript);
-            } else {
-                setTranscript(interimTranscript);
-            }
+            // Show live transcription
+            setTranscript(accumulatedRef.current + interimText);
+
+            // ===== SILENCE TIMER =====
+            // Reset the timer every time speech arrives.
+            // 3.5s of silence = you're done speaking → auto-submit
+            if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+            silenceTimerRef.current = setTimeout(() => {
+                stopAndSubmit();
+            }, 3500);  // 3.5 seconds — long enough for a natural thinking pause
         };
 
         recognition.onend = () => {
-            setIsListening(false);
+            // shouldRestart=true means it ended unexpectedly → restart
+            if (shouldRestartRef.current) {
+                // Clear any stale silence timer before restarting
+                if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+                try { recognition.start(); } catch (e) { /* already starting */ }
+            } else {
+                // Ended cleanly (user stopped or silence timer fired)
+                setIsListening(false);
+                const finalMessage = accumulatedRef.current.trim();
+                if (finalMessage) {
+                    setUserMessage(finalMessage);
+                }
+                accumulatedRef.current = '';
+            }
         };
 
         recognition.onerror = (event) => {
+            if (event.error === 'no-speech') return;  // silence is not an error
             console.error('Speech recognition error:', event.error);
+            shouldRestartRef.current = false;
             setIsListening(false);
+            accumulatedRef.current = '';
         };
 
         recognitionRef.current = recognition;
-
         return () => {
+            if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
             recognition.abort();
         };
     }, []);
 
-    // ===== When user finishes speaking → send to AI =====
+    // ===== When userMessage is set → send to AI =====
     useEffect(() => {
-        if (userMessage && !isListening) {
+        if (userMessage) {
             sendToAI(userMessage);
             setTranscript('');
+            setUserMessage('');
         }
-    }, [isListening]);
+    }, [userMessage]);
 
     // ===== Send message to FastAPI → get voice response =====
     const sendToAI = async (message) => {
@@ -100,6 +149,12 @@ const InterviewRoom = ({ round }) => {
                 {
                     message: message,
                     session_id: sessionId,
+                    resume_url: quickConfig.useResume ? (user?.resume_url || null) : null,
+                    // Quick interview config — sent only on first message (Python caches per session)
+                    role: quickConfig.role,
+                    level: quickConfig.level,
+                    difficulty: quickConfig.difficulty,
+                    duration: quickConfig.duration,
                 },
                 {
                     responseType: 'blob',
@@ -162,18 +217,32 @@ const InterviewRoom = ({ round }) => {
                 setEvaluation(evalData);
                 setInterviewEnded(true);
 
-                // Step 2: Save to MongoDB via Express
+                // Step 2: Save to MongoDB via Express (with auth token)
                 try {
+                    // Build a human-readable label for the history page
+                    const label = quickConfig.role
+                        ? `${quickConfig.role} • ${quickConfig.level} • ${quickConfig.difficulty}`
+                        : round?.name || 'Practice Interview';
+
                     await axios.post('http://localhost:5000/api/results/save', {
                         round_id: round?._id || null,
                         session_id: sessionId,
                         evaluation: evalData,
                         chat_history: chatHistory,
-                    });
+                        label,
+                    }, authHeaders);
                     console.log('Results saved to database.');
                 } catch (saveError) {
                     console.error('Could not save results to DB:', saveError);
-                    // Don't block the user — they still see results even if DB save fails
+                }
+
+                // Step 3: Deduct 1 credit from the user's account
+                try {
+                    await axios.post('http://localhost:5000/api/users/use-credit', {}, authHeaders);
+                    await refreshUser();  // sync credits in AuthContext
+                    console.log('Credit deducted.');
+                } catch (creditError) {
+                    console.error('Could not deduct credit:', creditError);
                 }
             } else {
                 alert(response.data.message || 'Evaluation failed. Please try again.');
@@ -192,11 +261,19 @@ const InterviewRoom = ({ round }) => {
         if (isThinking || isSpeaking || interviewEnded) return;
 
         if (isListening) {
-            recognitionRef.current.stop();
+            // User clicked STOP manually — cancel the silence timer and submit
+            stopAndSubmit();
         } else {
+            // User clicked START: reset accumulator, set shouldRestart=true (auto-restart on drops)
+            accumulatedRef.current = '';
             setTranscript('');
-            recognitionRef.current.start();
-            setIsListening(true);
+            shouldRestartRef.current = true;
+            try {
+                recognitionRef.current.start();
+                setIsListening(true);
+            } catch (e) {
+                console.error('Could not start recognition:', e);
+            }
         }
     };
 
@@ -206,7 +283,7 @@ const InterviewRoom = ({ round }) => {
         if (interviewEnded) return '✅ Interview complete — see your results below';
         if (isThinking) return '🧠 AI is thinking...';
         if (isSpeaking) return '🔊 AI is speaking...';
-        if (isListening) return '🎙️ Listening...';
+        if (isListening) return '🎙️ Listening... (speak, then pause to auto-send)';
         return 'Click the mic to speak';
     };
 
@@ -366,8 +443,10 @@ const InterviewRoom = ({ round }) => {
 
                 {/* Live Transcript */}
                 {transcript && (
-                    <div className="bg-gray-800/80 backdrop-blur rounded-xl px-6 py-3 max-w-lg mx-4">
-                        <p className="text-gray-300 text-sm italic text-center">"{transcript}"</p>
+                    <div className="bg-gray-800/80 backdrop-blur rounded-xl px-6 py-3 max-w-lg mx-4 border border-blue-500/20">
+                        <p className="text-xs text-blue-400 mb-1 font-medium">🎤 Hearing you...</p>
+                        <p className="text-gray-300 text-sm text-center">{transcript}</p>
+                        <p className="text-xs text-gray-600 mt-1 text-center">Pause 3.5s to send automatically</p>
                     </div>
                 )}
             </div>

@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const passport = require('../config/passport');
 
 // ===== POST /api/auth/register =====
 router.post('/register', async (req, res) => {
@@ -28,10 +29,12 @@ router.post('/register', async (req, res) => {
             college: college || 'YMCA',
         });
 
-        // Step 4: Generate a JWT token
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-            expiresIn: '7d',
-        });
+        // Step 4: Generate a JWT token (includes role in payload)
+        const token = jwt.sign(
+            { id: user._id, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        );
 
         res.status(201).json({
             token,
@@ -41,6 +44,7 @@ router.post('/register', async (req, res) => {
                 email: user.email,
                 college: user.college,
                 credits: user.credits,
+                role: user.role,
             },
         });
     } catch (error) {
@@ -67,10 +71,12 @@ router.post('/login', async (req, res) => {
             return res.status(400).json({ message: 'Invalid email or password' });
         }
 
-        // Step 3: Generate JWT
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-            expiresIn: '7d',
-        });
+        // Step 3: Generate JWT (includes role)
+        const token = jwt.sign(
+            { id: user._id, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        );
 
         res.json({
             token,
@@ -80,6 +86,7 @@ router.post('/login', async (req, res) => {
                 email: user.email,
                 college: user.college,
                 credits: user.credits,
+                role: user.role,
             },
         });
     } catch (error) {
@@ -100,5 +107,33 @@ router.get('/me', auth, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
+
+// ===== GET /api/auth/google — start OAuth flow =====
+// This redirects the user to Google's login page
+router.get('/google',
+    passport.authenticate('google', { scope: ['profile', 'email'] })
+);
+
+
+// ===== GET /api/auth/google/callback — Google redirects here after login =====
+router.get('/google/callback',
+    passport.authenticate('google', { failureRedirect: `${process.env.CLIENT_URL}/login?error=oauth_failed`, session: false }),
+    (req, res) => {
+        // At this point, req.user is populated by passport with our MongoDB user
+        const user = req.user;
+
+        // Create JWT with role (same as normal login)
+        const token = jwt.sign(
+            { id: user._id, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        // Redirect to frontend with token in URL
+        // React will pick this up and store it in localStorage
+        res.redirect(`${process.env.CLIENT_URL}/auth/callback?token=${token}`);
+    }
+);
+
 
 module.exports = router;

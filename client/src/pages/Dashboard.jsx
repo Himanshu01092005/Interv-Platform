@@ -4,18 +4,21 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 
 const Dashboard = () => {
-    const { user, token, logout } = useAuth();
+    const { user, token, logout, refreshUser } = useAuth();
     const [profile, setProfile] = useState(null);
     const [selectedResult, setSelectedResult] = useState(null);
     const [payingRecharge, setPayingRecharge] = useState(false);
+    const [uploadingResume, setUploadingResume] = useState(false);
+    const [resumeStatus, setResumeStatus] = useState('');
+
+    // Auth headers helper
+    const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
 
     // Fetch full user profile with interview history
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const res = await axios.get('http://localhost:5000/api/auth/me', {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
+                const res = await axios.get('http://localhost:5000/api/auth/me', authHeaders);
                 setProfile(res.data);
             } catch (err) {
                 console.error('Failed to load profile:', err);
@@ -30,7 +33,7 @@ const Dashboard = () => {
         try {
             const { data } = await axios.post('http://localhost:5000/api/payments/create-order', {
                 amount: 1,
-            });
+            }, authHeaders);
 
             const options = {
                 key: import.meta.env.VITE_RAZORPAY_KEY_ID,
@@ -45,13 +48,14 @@ const Dashboard = () => {
                             razorpay_order_id: response.razorpay_order_id,
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_signature: response.razorpay_signature,
-                        });
+                        }, authHeaders);
                         if (verifyRes.data.verified) {
-                            // Update credits locally
+                            // Use server-returned credits (source of truth)
                             setProfile((prev) => ({
                                 ...prev,
-                                credits: (prev.credits || 0) + 1,
+                                credits: verifyRes.data.credits,
                             }));
+                            await refreshUser();  // sync AuthContext too
                             alert('🎉 Credit added successfully!');
                         }
                     } catch (err) {
@@ -93,6 +97,41 @@ const Dashboard = () => {
         return 'text-red-600';
     };
 
+    // ===== Resume Upload =====
+    const handleResumeUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setUploadingResume(true);
+        setResumeStatus('');
+
+        // FormData is how you send files over HTTP (not regular JSON)
+        const formData = new FormData();
+        formData.append('resume', file);   // 'resume' must match upload.single('resume') in Node
+
+        try {
+            const res = await axios.post(
+                'http://localhost:5000/api/users/upload-resume',
+                formData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'multipart/form-data',  // required for file uploads
+                    },
+                }
+            );
+            // Update profile with new resume_url
+            setProfile((prev) => ({ ...prev, resume_url: res.data.resume_url }));
+            setResumeStatus('success');
+            await refreshUser();
+        } catch (err) {
+            console.error('Resume upload failed:', err);
+            setResumeStatus('error');
+        }
+
+        setUploadingResume(false);
+    };
+
     if (!profile) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -110,12 +149,20 @@ const Dashboard = () => {
                 <Link to="/" className="text-blue-500 hover:text-blue-700 text-sm">
                     ← Back to Home
                 </Link>
-                <button
-                    onClick={logout}
-                    className="text-sm text-red-500 hover:text-red-700 font-medium cursor-pointer"
-                >
-                    Logout
-                </button>
+                <div className="flex items-center gap-3">
+                    <Link
+                        to="/history"
+                        className="text-sm bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium"
+                    >
+                        📈 Interview History
+                    </Link>
+                    <button
+                        onClick={logout}
+                        className="text-sm text-red-500 hover:text-red-700 font-medium cursor-pointer"
+                    >
+                        Logout
+                    </button>
+                </div>
             </div>
 
             {/* ===== Welcome Header ===== */}
@@ -160,6 +207,53 @@ const Dashboard = () => {
                         <span className="text-lg text-gray-400 font-normal">/10</span>
                     </p>
                 </div>
+            </div>
+
+            {/* ===== Resume Upload ===== */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
+                <div className="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 className="text-lg font-bold text-gray-800">📄 My Resume</h2>
+                        <p className="text-sm text-gray-400 mt-0.5">
+                            Upload your PDF — the AI will ask questions about your actual projects
+                        </p>
+                    </div>
+                    {profile.resume_url && (
+                        <a
+                            href={profile.resume_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-blue-500 hover:text-blue-700 font-medium"
+                        >
+                            View current ↗
+                        </a>
+                    )}
+                </div>
+
+                {/* Upload area */}
+                <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-xl p-6 cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-all">
+                    <input
+                        type="file"
+                        accept=".pdf"
+                        className="hidden"
+                        onChange={handleResumeUpload}
+                        disabled={uploadingResume}
+                    />
+                    {uploadingResume ? (
+                        <p className="text-blue-500 font-medium">Uploading...</p>
+                    ) : resumeStatus === 'success' ? (
+                        <p className="text-green-600 font-medium">✅ Resume uploaded successfully!</p>
+                    ) : resumeStatus === 'error' ? (
+                        <p className="text-red-500 font-medium">❌ Upload failed. Try again.</p>
+                    ) : profile.resume_url ? (
+                        <p className="text-gray-500">📎 Resume on file — click to replace</p>
+                    ) : (
+                        <>
+                            <p className="text-gray-500 font-medium">Click to upload PDF resume</p>
+                            <p className="text-gray-300 text-sm mt-1">Max 5MB</p>
+                        </>
+                    )}
+                </label>
             </div>
 
             {/* ===== Performance History ===== */}
@@ -234,8 +328,8 @@ const Dashboard = () => {
 
                         {/* Verdict Banner */}
                         <div className={`text-center py-3 rounded-xl mb-6 ${selectedResult.verdict?.toLowerCase().includes('hire')
-                                ? 'bg-green-50'
-                                : 'bg-red-50'
+                            ? 'bg-green-50'
+                            : 'bg-red-50'
                             }`}>
                             <p className={`text-2xl font-bold ${verdictColor(selectedResult.verdict)}`}>
                                 {selectedResult.verdict || 'No Verdict'}

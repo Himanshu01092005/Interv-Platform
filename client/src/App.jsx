@@ -5,8 +5,16 @@ import Round from './pages/Round';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import AdminDashboard from './pages/AdminDashboard';
+import QuickInterview from './pages/QuickInterview';
 import InterviewRoom from './components/InterviewRoom';
+import OAuthCallback from './pages/OAuthCallback';
+import OffCampusCompanies from './pages/OffCampusCompanies';
+import CompanyDetail from './pages/CompanyDetail';
+import InterviewHistory from './pages/InterviewHistory';
+import AdminResources from './pages/AdminResources';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminRoute from './components/AdminRoute';
 
 function App() {
     return (
@@ -14,6 +22,23 @@ function App() {
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            {/* OAuth callback — public, reads token from URL and logs in */}
+            <Route path="/auth/callback" element={<OAuthCallback />} />
+
+            {/* Admin-only routes */}
+            <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+            <Route path="/admin/resources" element={<AdminRoute><AdminResources /></AdminRoute>} />
+
+            {/* Quick Interview — setup page + actual room */}
+            <Route path="/quick-interview" element={<ProtectedRoute><QuickInterview /></ProtectedRoute>} />
+            <Route path="/interview/quick" element={<ProtectedRoute><InterviewRoom /></ProtectedRoute>} />
+
+            {/* Off-campus companies */}
+            <Route path="/off-campus" element={<ProtectedRoute><OffCampusCompanies /></ProtectedRoute>} />
+            <Route path="/off-campus/:companyId" element={<ProtectedRoute><CompanyDetail /></ProtectedRoute>} />
+
+            {/* Interview history */}
+            <Route path="/history" element={<ProtectedRoute><InterviewHistory /></ProtectedRoute>} />
 
             {/* Protected routes — require login */}
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
@@ -26,3 +51,4 @@ function App() {
 }
 
 export default App;
+

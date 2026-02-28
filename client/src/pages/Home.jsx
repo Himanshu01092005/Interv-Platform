@@ -29,6 +29,18 @@ const Home = () => {
                 </div>
                 <div className="flex items-center gap-3">
                     <Link
+                        to="/off-campus"
+                        className="text-sm bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors font-medium"
+                    >
+                        🏢 Companies
+                    </Link>
+                    <Link
+                        to="/quick-interview"
+                        className="text-sm bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors font-medium"
+                    >
+                        🎯 Quick Interview
+                    </Link>
+                    <Link
                         to="/dashboard"
                         className="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
                     >

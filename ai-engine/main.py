@@ -10,6 +10,9 @@ import io
 import os
 import time
 import json
+import requests
+import PyPDF2
+from typing import Optional
 
 # ===== Load environment variables =====
 load_dotenv()
@@ -79,12 +82,112 @@ MODEL_NAME = "gemini-2.5-flash"
 
 # ===== Store chat sessions in memory (per session) =====
 chat_sessions = {}
+session_system_prompts = {}   # per-session personalized system instructions
+
+
+# ===== Helper: Extract text from a PDF URL =====
+def extract_resume_text(resume_url: str) -> str:
+    """Download a PDF from a URL and extract all readable text."""
+    try:
+        response = requests.get(resume_url, timeout=10)
+        pdf_file = io.BytesIO(response.content)
+        reader = PyPDF2.PdfReader(pdf_file)
+        text = ""
+        for page in reader.pages:
+            text += page.extract_text() or ""
+        return text.strip()
+    except Exception as e:
+        print(f"Failed to extract resume text: {e}")
+        return ""
 
 
 # ===== Request/Response schemas =====
 class ChatRequest(BaseModel):
     message: str
     session_id: str = "default"
+    resume_url: Optional[str] = None      # Cloudinary PDF URL
+    role: Optional[str] = None            # frontend, backend, dsa, etc.
+    level: Optional[str] = None           # intern, junior, mid, senior
+    difficulty: Optional[str] = None      # easy, medium, hard
+    duration: Optional[str] = None        # "5", "15", "30" (minutes)
+
+
+# ===== Build a dynamic system prompt from interview config =====
+def build_system_prompt(role: str = None, level: str = None,
+                        difficulty: str = None, duration: str = None,
+                        resume_text: str = None) -> str:
+    """Construct a Gemini system prompt tailored to the candidate's config."""
+
+    # --- Role-specific question focus ---
+    role_guides = {
+        "frontend": "Focus on: React, JavaScript (closures, promises, event loop), CSS (flexbox, grid), browser APIs, performance, accessibility.",
+        "backend":  "Focus on: REST APIs, databases (SQL vs NoSQL), authentication (JWT/OAuth), caching (Redis), message queues, Node.js/Express.",
+        "fullstack": "Mix frontend and backend topics. Ask about how they connect systems end-to-end.",
+        "dsa":      "Focus exclusively on data structures and algorithms: arrays, linked lists, trees, graphs, dynamic programming, sorting, and Big-O complexity.",
+        "system_design": "Focus on high-level design: scalability, load balancing, databases at scale, caching strategies, CDNs, microservices.",
+        "data_science": "Focus on: machine learning concepts, Python (pandas, scikit-learn), statistics (p-values, distributions), model evaluation.",
+        "devops":   "Focus on: Docker, Kubernetes, CI/CD pipelines, cloud (AWS/GCP/Azure), monitoring, infrastructure as code.",
+        "hr":       "Ask behavioral STAR-method questions about teamwork, conflict resolution, leadership, failures, and motivation.",
+    }
+
+    # --- Level-specific expectations ---
+    level_guides = {
+        "intern":  "The candidate is a student or fresher. Ask foundational questions. Be encouraging but test core concepts.",
+        "junior":  "The candidate has 0-2 years experience. Expect them to know basics well and have some project experience.",
+        "mid":     "The candidate has 2-4 years experience. Expect solid fundamentals, ability to work independently, and some system design awareness.",
+        "senior":  "The candidate has 4+ years experience. Ask about architecture decisions, trade-offs, team leadership, and complex problem solving.",
+    }
+
+    # --- Difficulty style ---
+    difficulty_guides = {
+        "easy":   "Ask straightforward conceptual questions. One follow-up per answer max.",
+        "medium": "Ask real interview-level questions. Push for depth. Ask follow-ups on weak answers.",
+        "hard":   "Ask FAANG-level, edge-case heavy questions. Challenge every answer. Expect precise, thorough explanations.",
+    }
+
+    # --- Build the prompt ---
+    role_str = role_guides.get(role, "Ask general software engineering questions.")
+    level_str = level_guides.get(level, "Ask standard interview questions.")
+    diff_str = difficulty_guides.get(difficulty, difficulty_guides["medium"])
+    duration_str = f"This is a {duration}-minute interview. Pace your questions accordingly." if duration else ""
+
+    prompt = f"""You are a senior technical interviewer at a top tech company conducting a real job interview.
+
+INTERVIEW CONFIGURATION:
+- Role: {role or 'Software Engineer'}
+- Experience Level: {level or 'junior'}
+- Difficulty: {difficulty or 'medium'}
+{duration_str}
+
+ROLE FOCUS:
+{role_str}
+
+LEVEL EXPECTATIONS:
+{level_str}
+
+DIFFICULTY STYLE:
+{diff_str}
+"""
+
+    if resume_text:
+        prompt += f"""
+CANDIDATE RESUME:
+---
+{resume_text}
+---
+
+IMPORTANT: Ask at least one specific question about a project or skill from the resume above.
+"""
+
+    prompt += """
+RULES YOU MUST FOLLOW:
+1. Keep every response under 3 sentences.
+2. Always end with exactly ONE question.
+3. Be direct and professional — this is a real interview.
+4. Never break character. You are an interviewer, not an AI assistant.
+5. Start by greeting the candidate briefly and asking them to introduce themselves.
+"""
+    return prompt
 
 
 class ChatResponse(BaseModel):
@@ -103,16 +206,39 @@ class EvaluateRequest(BaseModel):
 
 
 # ===== Helper: Send message to Gemini with conversation history =====
-def chat_with_gemini(session_id: str, user_message: str) -> str:
+def chat_with_gemini(session_id: str, user_message: str,
+                     resume_url: str = None, role: str = None,
+                     level: str = None, difficulty: str = None,
+                     duration: str = None) -> str:
     """Send a message to Gemini, maintaining conversation history."""
 
     # Create history if new session
     if session_id not in chat_sessions:
         chat_sessions[session_id] = []
 
-    history = chat_sessions[session_id]
+    # On FIRST message: build the personalized system prompt for this session
+    if session_id not in session_system_prompts:
+        resume_text = ""
+        if resume_url:
+            print(f"Extracting resume from: {resume_url}")
+            resume_text = extract_resume_text(resume_url)
+            if resume_text:
+                print(f"Resume injected ({len(resume_text)} chars)")
+
+        # build_system_prompt combines role/level/difficulty + optional resume
+        if role or level or difficulty or resume_text:
+            session_system_prompts[session_id] = build_system_prompt(
+                role=role, level=level, difficulty=difficulty,
+                duration=duration, resume_text=resume_text or None
+            )
+        else:
+            session_system_prompts[session_id] = SYSTEM_INSTRUCTION
+
+    # Use this session's personalized system instruction
+    active_instruction = session_system_prompts[session_id]
 
     # Add the user's message to history
+    history = chat_sessions[session_id]
     history.append(types.Content(role="user", parts=[types.Part.from_text(text=user_message)]))
 
     # Call Gemini with the full conversation history (with retry for rate limits)
@@ -123,7 +249,7 @@ def chat_with_gemini(session_id: str, user_message: str) -> str:
                 model=MODEL_NAME,
                 contents=history,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
+                    system_instruction=active_instruction,
                 ),
             )
             reply_text = response.text
@@ -171,7 +297,12 @@ async def interview_chat(request: ChatRequest):
     Send a message to the AI interviewer and get a TEXT response.
     """
     try:
-        reply_text = chat_with_gemini(request.session_id, request.message)
+        reply_text = chat_with_gemini(
+            request.session_id, request.message,
+            resume_url=request.resume_url,
+            role=request.role, level=request.level,
+            difficulty=request.difficulty, duration=request.duration
+        )
     except Exception as e:
         print(f"Chat endpoint error: {e}")
         reply_text = "Sorry, I'm having trouble right now. Please try again."
@@ -192,7 +323,12 @@ async def interview_chat_with_voice(request: ChatRequest):
     """
     # Step 1: Get Gemini's text response
     try:
-        reply_text = chat_with_gemini(request.session_id, request.message)
+        reply_text = chat_with_gemini(
+            request.session_id, request.message,
+            resume_url=request.resume_url,
+            role=request.role, level=request.level,
+            difficulty=request.difficulty, duration=request.duration
+        )
     except Exception as e:
         print(f"Voice endpoint error: {e}")
         reply_text = "Sorry, I'm having trouble right now. Please try again."

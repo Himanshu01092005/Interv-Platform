@@ -11,14 +11,13 @@ module.exports = function (req, res, next) {
 
     try {
         // Step 2: Verify the token using the same secret we signed with
-        //   token looks like "Bearer eyJhbGc..."  → we strip "Bearer "
         const cleanToken = token.startsWith('Bearer ') ? token.slice(7) : token;
         const decoded = jwt.verify(cleanToken, process.env.JWT_SECRET);
 
-        // Step 3: Attach the user's ID to the request object
-        //   Now any route using this middleware can access req.user
+        // Step 3: Attach the user's ID and role to the request object
         req.user = decoded.id;
-        next();   // continue to the actual route
+        req.userRole = decoded.role;   // 'student' or 'admin'
+        next();
     } catch (error) {
         res.status(401).json({ message: 'Token is not valid' });
     }

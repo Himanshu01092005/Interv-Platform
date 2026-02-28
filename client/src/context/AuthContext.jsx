@@ -48,6 +48,20 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
     };
 
+    // Refresh user data from server (e.g. after payment)
+    const refreshUser = async () => {
+        if (token) {
+            try {
+                const res = await axios.get('http://localhost:5000/api/auth/me', {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                setUser(res.data);
+            } catch (err) {
+                console.error('Failed to refresh user:', err);
+            }
+        }
+    };
+
     return (
         <AuthContext.Provider
             value={{
@@ -57,6 +71,7 @@ export const AuthProvider = ({ children }) => {
                 loading,
                 login,
                 logout,
+                refreshUser,
             }}
         >
             {children}

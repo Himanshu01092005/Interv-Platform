@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
+const auth = require('../middleware/auth');
+const User = require('../models/User');
 
 // Initialize Razorpay instance with keys from .env
 const razorpay = new Razorpay({
@@ -10,7 +12,7 @@ const razorpay = new Razorpay({
 });
 
 // POST /api/payments/create-order — create a new Razorpay order
-router.post('/create-order', async (req, res) => {
+router.post('/create-order', auth, async (req, res) => {
     try {
         const { amount } = req.body;   // amount in ₹ (e.g. 9 for ₹9)
 
@@ -38,13 +40,12 @@ router.post('/create-order', async (req, res) => {
 });
 
 
-// POST /api/payments/verify — verify payment signature
-router.post('/verify', async (req, res) => {
+// POST /api/payments/verify — verify payment signature & save credit
+router.post('/verify', auth, async (req, res) => {
     try {
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
 
         // Step 1: Create the expected signature using HMAC SHA256
-        //   Formula: HMAC_SHA256(order_id + "|" + payment_id, key_secret)
         const body = razorpay_order_id + '|' + razorpay_payment_id;
         const expectedSignature = crypto
             .createHmac('sha256', process.env.key_secret)
@@ -55,14 +56,18 @@ router.post('/verify', async (req, res) => {
         const isValid = expectedSignature === razorpay_signature;
 
         if (isValid) {
-            // ✅ Payment is legit!
-            // TODO: find user in DB and increment credits
-            // await User.findByIdAndUpdate(userId, { $inc: { interview_credits: 1 } });
+            // ✅ Payment is legit — increment user's credits in MongoDB
+            const updatedUser = await User.findByIdAndUpdate(
+                req.user,
+                { $inc: { credits: 1 } },
+                { new: true }
+            ).select('-password');
 
             res.json({
                 verified: true,
                 message: 'Payment verified successfully!',
                 payment_id: razorpay_payment_id,
+                credits: updatedUser.credits,
             });
         } else {
             // ❌ Signature mismatch — possible tampering
@@ -78,4 +83,5 @@ router.post('/verify', async (req, res) => {
 });
 
 module.exports = router;
+
 
