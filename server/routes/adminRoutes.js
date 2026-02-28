@@ -155,6 +155,7 @@ router.delete('/resources/:id', auth, isAdmin, async (req, res) => {
 });
 
 
+
 // ===========================
 // PUBLIC: students read resources
 // ===========================
@@ -171,5 +172,232 @@ router.get('/resources/public', async (req, res) => {
     }
 });
 
-module.exports = router;
 
+// ===========================
+// QUESTIONS PER ROUND (admin)
+// ===========================
+const Note = require('../models/Note');
+const InviteCode = require('../models/InviteCode');
+const crypto = require('crypto');
+
+// POST /api/admin/rounds/:roundId/questions — add question to a round
+router.post('/rounds/:roundId/questions', auth, isAdmin, async (req, res) => {
+    try {
+        const { title, difficulty, topic, url, notes, platform } = req.body;
+        if (!title) return res.status(400).json({ message: 'title is required' });
+        const round = await Round.findByIdAndUpdate(
+            req.params.roundId,
+            { $push: { questions: { title, difficulty: difficulty || 'Medium', topic: topic || '', url: url || '', notes: notes || '', platform: platform || 'LeetCode' } } },
+            { new: true }
+        );
+        if (!round) return res.status(404).json({ message: 'Round not found' });
+        res.status(201).json(round.questions[round.questions.length - 1]);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// PUT /api/admin/rounds/:roundId/questions/:questionId — edit a question
+router.put('/rounds/:roundId/questions/:questionId', auth, isAdmin, async (req, res) => {
+    try {
+        const { title, difficulty, topic, url, notes, platform } = req.body;
+        const round = await Round.findOneAndUpdate(
+            { _id: req.params.roundId, 'questions._id': req.params.questionId },
+            {
+                $set: {
+                    'questions.$.title': title,
+                    'questions.$.difficulty': difficulty,
+                    'questions.$.topic': topic,
+                    'questions.$.url': url,
+                    'questions.$.notes': notes,
+                    'questions.$.platform': platform,
+                }
+            },
+            { new: true }
+        );
+        if (!round) return res.status(404).json({ message: 'Not found' });
+        res.json(round.questions.id(req.params.questionId));
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// DELETE /api/admin/rounds/:roundId/questions/:questionId
+router.delete('/rounds/:roundId/questions/:questionId', auth, isAdmin, async (req, res) => {
+    try {
+        await Round.findByIdAndUpdate(req.params.roundId, { $pull: { questions: { _id: req.params.questionId } } });
+        res.json({ message: 'Question deleted' });
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// GET /api/admin/rounds/:roundId — get full round with all questions
+router.get('/rounds/:roundId', auth, isAdmin, async (req, res) => {
+    try {
+        const round = await Round.findById(req.params.roundId);
+        if (!round) return res.status(404).json({ message: 'Round not found' });
+        res.json(round);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// PUBLIC: GET /api/admin/rounds/:roundId/public — students read round questions
+router.get('/rounds/:roundId/public', async (req, res) => {
+    try {
+        const round = await Round.findById(req.params.roundId).select('title round_type questions quiz_questions resources');
+        if (!round) return res.status(404).json({ message: 'Round not found' });
+        res.json(round);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+
+// ===========================
+// QUIZ QUESTIONS (aptitude) PER ROUND
+// ===========================
+
+// POST /api/admin/rounds/:roundId/quiz — add a quiz question
+router.post('/rounds/:roundId/quiz', auth, isAdmin, async (req, res) => {
+    try {
+        const { question, options, correct_answer, explanation } = req.body;
+        if (!question || !options || correct_answer === undefined) {
+            return res.status(400).json({ message: 'question, options, correct_answer required' });
+        }
+        const round = await Round.findByIdAndUpdate(
+            req.params.roundId,
+            { $push: { quiz_questions: { question, options, correct_answer, explanation: explanation || '' } } },
+            { new: true }
+        );
+        res.status(201).json(round.quiz_questions[round.quiz_questions.length - 1]);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// PUT /api/admin/rounds/:roundId/quiz/:qId — edit quiz question
+router.put('/rounds/:roundId/quiz/:qId', auth, isAdmin, async (req, res) => {
+    try {
+        const { question, options, correct_answer, explanation } = req.body;
+        const round = await Round.findOneAndUpdate(
+            { _id: req.params.roundId, 'quiz_questions._id': req.params.qId },
+            {
+                $set: {
+                    'quiz_questions.$.question': question,
+                    'quiz_questions.$.options': options,
+                    'quiz_questions.$.correct_answer': correct_answer,
+                    'quiz_questions.$.explanation': explanation,
+                }
+            },
+            { new: true }
+        );
+        if (!round) return res.status(404).json({ message: 'Not found' });
+        res.json(round.quiz_questions.id(req.params.qId));
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// DELETE /api/admin/rounds/:roundId/quiz/:qId
+router.delete('/rounds/:roundId/quiz/:qId', auth, isAdmin, async (req, res) => {
+    try {
+        await Round.findByIdAndUpdate(req.params.roundId, { $pull: { quiz_questions: { _id: req.params.qId } } });
+        res.json({ message: 'Quiz question deleted' });
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+
+// ===========================
+// COMPANY NOTES (admin)
+// ===========================
+
+// GET /api/admin/notes?company=google
+router.get('/notes', auth, isAdmin, async (req, res) => {
+    try {
+        const { company } = req.query;
+        const filter = company ? { company } : {};
+        const notes = await Note.find(filter).sort({ is_pinned: -1, created_at: -1 });
+        res.json(notes);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// POST /api/admin/notes
+router.post('/notes', auth, isAdmin, async (req, res) => {
+    try {
+        const { company, level, title, content, source, is_pinned } = req.body;
+        if (!company || !title || !content) return res.status(400).json({ message: 'company, title, and content are required' });
+        const note = await Note.create({ company, level: level || 'General', title, content, source: source || '', is_pinned: is_pinned || false, added_by: req.user });
+        res.status(201).json(note);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// PUT /api/admin/notes/:id
+router.put('/notes/:id', auth, isAdmin, async (req, res) => {
+    try {
+        const { company, level, title, content, source, is_pinned } = req.body;
+        const note = await Note.findByIdAndUpdate(req.params.id, { company, level, title, content, source, is_pinned }, { new: true });
+        if (!note) return res.status(404).json({ message: 'Note not found' });
+        res.json(note);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// DELETE /api/admin/notes/:id
+router.delete('/notes/:id', auth, isAdmin, async (req, res) => {
+    try {
+        await Note.findByIdAndDelete(req.params.id);
+        res.json({ message: 'Note deleted' });
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// PUBLIC: GET /api/admin/notes/public?company=google
+router.get('/notes/public', async (req, res) => {
+    try {
+        const { company } = req.query;
+        if (!company) return res.status(400).json({ message: 'company param required' });
+        const notes = await Note.find({ company }).sort({ is_pinned: -1, created_at: -1 });
+        res.json(notes);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+
+// ===========================
+// INVITE CODES (admin full control)
+// ===========================
+
+// GET /api/admin/invite-codes — list all codes
+router.get('/invite-codes', auth, isAdmin, async (req, res) => {
+    try {
+        const codes = await InviteCode.find().sort({ created_at: -1 }).populate('used_by', 'name email');
+        res.json(codes);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// POST /api/admin/invite-codes — generate a new code
+router.post('/invite-codes', auth, isAdmin, async (req, res) => {
+    try {
+        const { label, max_uses, expires_at, custom_code } = req.body;
+        // Use custom code or generate random 8-char code
+        const rawCode = custom_code
+            ? custom_code.toUpperCase().trim()
+            : crypto.randomBytes(4).toString('hex').toUpperCase();
+        const code = await InviteCode.create({
+            code: rawCode,
+            label: label || '',
+            max_uses: max_uses ?? 1,
+            expires_at: expires_at || null,
+            created_by: req.user,
+        });
+        res.status(201).json(code);
+    } catch (err) {
+        if (err.code === 11000) return res.status(400).json({ message: 'Code already exists. Choose a different one.' });
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// PUT /api/admin/invite-codes/:id — edit a code (label, max_uses, active status)
+router.put('/invite-codes/:id', auth, isAdmin, async (req, res) => {
+    try {
+        const { label, max_uses, is_active, expires_at } = req.body;
+        const code = await InviteCode.findByIdAndUpdate(req.params.id, { label, max_uses, is_active, expires_at }, { new: true });
+        if (!code) return res.status(404).json({ message: 'Code not found' });
+        res.json(code);
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// DELETE /api/admin/invite-codes/:id — permanently delete a code
+router.delete('/invite-codes/:id', auth, isAdmin, async (req, res) => {
+    try {
+        await InviteCode.findByIdAndDelete(req.params.id);
+        res.json({ message: 'Code deleted' });
+    } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+module.exports = router;

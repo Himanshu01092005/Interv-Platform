@@ -8,6 +8,7 @@ const Register = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [college, setCollege] = useState('YMCA');
+    const [inviteCode, setInviteCode] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -25,6 +26,7 @@ const Register = () => {
                 email,
                 password,
                 college,
+                invite_code: inviteCode,
             });
 
             // Auto-login after register
@@ -111,6 +113,21 @@ const Register = () => {
                             placeholder="••••••••"
                             className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
                         />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            🔑 Invite Code
+                        </label>
+                        <input
+                            type="text"
+                            value={inviteCode}
+                            onChange={(e) => setInviteCode(e.target.value)}
+                            required
+                            placeholder="Enter your invite code"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all uppercase tracking-widest"
+                        />
+                        <p className="text-xs text-gray-400 mt-1">This platform is invite-only. Ask Himanshu for your code.</p>
                     </div>
 
                     <button

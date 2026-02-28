@@ -3,13 +3,23 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const InviteCode = require('../models/InviteCode');
 const auth = require('../middleware/auth');
 const passport = require('../config/passport');
 
 // ===== POST /api/auth/register =====
 router.post('/register', async (req, res) => {
     try {
-        const { name, email, password, college } = req.body;
+        const { name, email, password, college, invite_code } = req.body;
+
+        // Step 0: Validate invite code (required for beta access)
+        if (!invite_code) {
+            return res.status(403).json({ message: 'An invite code is required to register. Ask Himanshu for access.' });
+        }
+        const code = await InviteCode.findOne({ code: invite_code.toUpperCase().trim() });
+        if (!code || !code.isValid()) {
+            return res.status(403).json({ message: 'Invalid or expired invite code. Ask Himanshu for a valid code.' });
+        }
 
         // Step 1: Check if user already exists
         const existingUser = await User.findOne({ email });
@@ -17,7 +27,7 @@ router.post('/register', async (req, res) => {
             return res.status(400).json({ message: 'User already exists with this email' });
         }
 
-        // Step 2: Hash the password (never save plain text!)
+        // Step 2: Hash the password
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -29,7 +39,12 @@ router.post('/register', async (req, res) => {
             college: college || 'YMCA',
         });
 
-        // Step 4: Generate a JWT token (includes role in payload)
+        // Step 4: Mark invite code as used
+        code.used_count += 1;
+        code.used_by.push(user._id);
+        await code.save();
+
+        // Step 5: Generate JWT
         const token = jwt.sign(
             { id: user._id, role: user.role },
             process.env.JWT_SECRET,

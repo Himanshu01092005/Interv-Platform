@@ -122,8 +122,14 @@ const AdminDashboard = () => {
                         onClick={() => setActiveTab('companies')}
                         className={`text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${activeTab === 'companies' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`}
                     >
-                        🏢 Companies
+                        🏢 Companies & Rounds
                     </button>
+                    <Link to="/admin/resources" className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                        🔗 Resource Links
+                    </Link>
+                    <Link to="/admin/invite-codes" className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                        🔑 Invite Codes
+                    </Link>
                     <Link to="/" className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
                         🏠 Student View
                     </Link>
@@ -207,6 +213,13 @@ const AdminDashboard = () => {
                                                     {round.round_type}
                                                 </span>
                                                 <span className="text-sm text-gray-300">{round.title}</span>
+                                                <Link
+                                                    to={`/admin/round/${round._id}`}
+                                                    className="text-xs text-blue-400 hover:text-blue-300 ml-1"
+                                                    title="Manage questions for this round"
+                                                >
+                                                    ⚙ Questions
+                                                </Link>
                                                 <button
                                                     onClick={() => handleDeleteRound(round._id)}
                                                     className="text-gray-600 hover:text-red-400 text-xs ml-1 cursor-pointer transition-colors"

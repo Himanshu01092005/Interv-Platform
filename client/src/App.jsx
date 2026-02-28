@@ -13,6 +13,8 @@ import OffCampusCompanies from './pages/OffCampusCompanies';
 import CompanyDetail from './pages/CompanyDetail';
 import InterviewHistory from './pages/InterviewHistory';
 import AdminResources from './pages/AdminResources';
+import AdminInviteCodes from './pages/AdminInviteCodes';
+import AdminRoundManager from './pages/AdminRoundManager';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
@@ -28,6 +30,8 @@ function App() {
             {/* Admin-only routes */}
             <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
             <Route path="/admin/resources" element={<AdminRoute><AdminResources /></AdminRoute>} />
+            <Route path="/admin/invite-codes" element={<AdminRoute><AdminInviteCodes /></AdminRoute>} />
+            <Route path="/admin/round/:roundId" element={<AdminRoute><AdminRoundManager /></AdminRoute>} />
 
             {/* Quick Interview — setup page + actual room */}
             <Route path="/quick-interview" element={<ProtectedRoute><QuickInterview /></ProtectedRoute>} />
