@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Company = require('../models/Company');
 const Round = require('../models/Round'); // needed so Mongoose can populate rounds
+const Experience = require('../models/Experience');
 
 // GET /api/companies — get all companies (with their rounds populated)
 router.get('/', async (req, res) => {
@@ -20,7 +21,12 @@ router.get('/:id', async (req, res) => {
         if (!company) {
             return res.status(404).json({ message: 'Company not found' });
         }
-        res.json(company);
+
+        // Fetch all student experiences for this company
+        const experiences = await Experience.find({ company_id: req.params.id }).sort({ created_at: -1 });
+
+        // Return both company details and experiences
+        res.json({ company, experiences });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

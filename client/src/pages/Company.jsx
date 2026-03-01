@@ -17,15 +17,25 @@ const Company = () => {
     const { id } = useParams();
     const { user, token, refreshUser } = useAuth();
     const [company, setCompany] = useState(null);
+    const [experiences, setExperiences] = useState([]);
     const [credits, setCredits] = useState(user?.credits || 0);
     const [payingRoundId, setPayingRoundId] = useState(null);
+    const [openExpId, setOpenExpId] = useState(null); // the ID of the experience currently expanded
+    const [openRoundId, setOpenRoundId] = useState(null); // the ID of the roadmap round currently expanded
+    const [isRoadmapOpen, setIsRoadmapOpen] = useState(false); // Whether the whole Interview Roadmap section is expanded
 
     const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
 
     useEffect(() => {
         axios.get(`${import.meta.env.VITE_API_URL}/companies/${id}`)
             .then((res) => {
-                setCompany(res.data);
+                // Determine if backend returned new struct {company, experiences} or old flat company
+                if (res.data.company) {
+                    setCompany(res.data.company);
+                    setExperiences(res.data.experiences || []);
+                } else {
+                    setCompany(res.data);
+                }
             })
             .catch((err) => {
                 console.error('Error fetching company:', err);
@@ -168,190 +178,361 @@ const Company = () => {
                     </div>
                 </div>
 
-                {/* Roadmap Title */}
-                <h2 className="text-lg font-bold text-white mb-6">Interview Roadmap</h2>
-
-                {/* ─── On-Campus Info Panel ─── */}
-                {(company.ctc_package || company.cutoff_cgpa || company.visit_month || company.roles_offered?.length > 0 || company.cutoff_branches?.length > 0 || company.bond || company.work_mode || company.senior_tips?.length > 0) && (
-                    <div className="mb-8 space-y-5">
-                        {/* Quick stats row */}
-                        {(company.ctc_package || company.cutoff_cgpa || company.visit_month || company.work_mode || company.bond) && (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                                {company.ctc_package && (
-                                    <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-3 text-center">
-                                        <p className="text-lg">💰</p>
-                                        <p className="text-xs text-gray-500 mt-0.5">CTC Package</p>
-                                        <p className="text-sm font-bold text-green-400 mt-0.5">{company.ctc_package}</p>
-                                    </div>
-                                )}
-                                {company.cutoff_cgpa && (
-                                    <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-center">
-                                        <p className="text-lg">📊</p>
-                                        <p className="text-xs text-gray-500 mt-0.5">Min CGPA</p>
-                                        <p className="text-sm font-bold text-blue-400 mt-0.5">{company.cutoff_cgpa}</p>
-                                    </div>
-                                )}
-                                {(company.visit_month || company.visit_year) && (
-                                    <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-3 text-center">
-                                        <p className="text-lg">📅</p>
-                                        <p className="text-xs text-gray-500 mt-0.5">Visits YMCA</p>
-                                        <p className="text-sm font-bold text-purple-400 mt-0.5">
-                                            {[company.visit_month, company.visit_year].filter(Boolean).join(' ')}
-                                        </p>
-                                    </div>
-                                )}
-                                {company.work_mode && (
-                                    <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-3 text-center">
-                                        <p className="text-lg">🏢</p>
-                                        <p className="text-xs text-gray-500 mt-0.5">Work Mode</p>
-                                        <p className="text-sm font-bold text-orange-400 mt-0.5">{company.work_mode}</p>
-                                    </div>
-                                )}
-                                {company.bond && (
-                                    <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
-                                        <p className="text-lg">📋</p>
-                                        <p className="text-xs text-gray-500 mt-0.5">Bond</p>
-                                        <p className="text-sm font-bold text-red-400 mt-0.5">{company.bond}</p>
-                                    </div>
-                                )}
+                {/* ─── Interview Roadmap & On-Campus Info Section ─── */}
+                <div className="glass border border-white/[0.08] rounded-2xl overflow-hidden mb-12 hover:border-white/[0.15] transition-colors shadow-lg shadow-black/20">
+                    <div
+                        className="p-5 flex items-center justify-between cursor-pointer group bg-white/[0.02]"
+                        onClick={() => setIsRoadmapOpen(!isRoadmapOpen)}
+                    >
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xl">🗺️</div>
+                            <div>
+                                <h2 className="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">Interview Roadmap & Details</h2>
+                                <p className="text-xs text-gray-500 font-medium">Click to view company info, stats, and selection process</p>
                             </div>
-                        )}
-
-                        {/* Roles + Branches */}
-                        <div className="flex flex-wrap gap-4">
-                            {company.roles_offered?.length > 0 && (
-                                <div className="flex-1 min-w-48">
-                                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">💼 Roles Offered</p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {company.roles_offered.map((role, i) => (
-                                            <span key={i} className="text-sm px-3 py-1 bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 rounded-full font-medium">{role}</span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                            {company.cutoff_branches?.length > 0 && (
-                                <div className="flex-1 min-w-48">
-                                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">🎓 Eligible Branches</p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {company.cutoff_branches.map((branch, i) => (
-                                            <span key={i} className="text-sm px-3 py-1 bg-white/[0.07] text-gray-300 border border-white/[0.08] rounded-full">{branch}</span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
                         </div>
-
-                        {/* Senior Tips */}
-                        {company.senior_tips?.length > 0 && (
-                            <div className="bg-yellow-500/[0.08] border border-yellow-500/20 rounded-xl p-5">
-                                <h3 className="font-bold text-yellow-300 mb-3 flex items-center gap-2">
-                                    <span>💡</span> Senior Tips & Experiences
-                                </h3>
-                                <ul className="space-y-2">
-                                    {company.senior_tips.map((tip, i) => (
-                                        <li key={i} className="flex items-start gap-2.5 text-sm text-gray-400">
-                                            <span className="text-yellow-500 flex-shrink-0 mt-0.5">→</span>
-                                            {tip}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
+                        <div className={`w-8 h-8 rounded-full border border-white/[0.08] flex items-center justify-center text-gray-400 transition-transform duration-300 ${isRoadmapOpen ? 'rotate-180 bg-white/[0.05] text-white' : 'bg-transparent group-hover:bg-white/[0.03]'}`}>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                        </div>
                     </div>
-                )}
 
-                {/* Timeline */}
-                <div className="relative">
-                    {company.rounds.map((round, index) => {
-                        const info = roundLabels[round.round_type] || { label: round.round_type, emoji: '📋' };
-                        const isLast = index === company.rounds.length - 1;
-                        const isAIRound = round.round_type === 'ai_interview';
-                        const needsPayment = isAIRound && credits <= 0;
+                    {isRoadmapOpen && (
+                        <div className="p-6 border-t border-white/[0.08] bg-black/20 animate-fade-in-up">
 
-                        return (
-                            <div key={round._id} className="flex gap-4">
-                                {/* Left side: Circle + Vertical Line */}
-                                <div className="flex flex-col items-center">
-                                    <div className="w-10 h-10 rounded-full gradient-brand flex items-center justify-center text-white text-lg shrink-0 shadow-lg shadow-indigo-500/30">
-                                        {info.emoji}
-                                    </div>
-                                    {!isLast && <div className="w-0.5 bg-white/[0.07] flex-1 min-h-8 mt-1"></div>}
-                                </div>
-
-                                {/* Right side: Round Card */}
-                                <div className={`glass border border-white/[0.08] rounded-2xl p-5 flex-1 hover:border-white/[0.15] transition-colors ${!isLast ? 'mb-4' : ''}`}>
-                                    <div className="flex items-center justify-between mb-3">
-                                        <div>
-                                            <span className="text-xs text-indigo-400 font-semibold uppercase tracking-wide">Round {round.round_order}</span>
-                                            <h3 className="text-base font-bold text-white mt-0.5">{info.label}</h3>
-                                        </div>
-
-                                        <div className="flex items-center gap-2">
-                                            {/* Pay button for AI Interview rounds with no credits */}
-                                            {needsPayment && (
-                                                <button
-                                                    onClick={() => handleBuyInterview(round._id)}
-                                                    disabled={payingRoundId === round._id}
-                                                    className="text-sm bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-1.5 rounded-lg hover:from-orange-600 hover:to-red-600 transition-all font-semibold shadow-md shadow-orange-500/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-                                                >
-                                                    {payingRoundId === round._id ? (
-                                                        <>
-                                                            <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
-                                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                                                            </svg>
-                                                            Processing...
-                                                        </>
-                                                    ) : (
-                                                        '💳 Buy 1 Interview — ₹9'
-                                                    )}
-                                                </button>
+                            {/* ─── On-Campus Info Panel ─── */}
+                            {(company.ctc_package || company.cutoff_cgpa || company.visit_month || company.roles_offered?.length > 0 || company.cutoff_branches?.length > 0 || company.bond || company.work_mode || company.senior_tips?.length > 0) && (
+                                <div className="mb-8 space-y-5">
+                                    {/* Quick stats row */}
+                                    {(company.ctc_package || company.cutoff_cgpa || company.visit_month || company.work_mode || company.bond) && (
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                                            {company.ctc_package && (
+                                                <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-3 text-center">
+                                                    <p className="text-lg">💰</p>
+                                                    <p className="text-xs text-gray-500 mt-0.5">CTC Package</p>
+                                                    <p className="text-sm font-bold text-green-400 mt-0.5">{company.ctc_package}</p>
+                                                </div>
                                             )}
-
-                                            {/* View Details button — for AI rounds, only show if they have credits */}
-                                            {(!isAIRound || !needsPayment) && (
-                                                <Link
-                                                    to={`/company/${id}/round/${round._id}`}
-                                                    className="text-sm bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 px-3 py-1.5 rounded-lg hover:bg-indigo-500/25 transition-colors font-medium"
-                                                >
-                                                    {isAIRound ? '🎤 Start AI Interview →' : 'View Details →'}
-                                                </Link>
+                                            {company.cutoff_cgpa && (
+                                                <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-center">
+                                                    <p className="text-lg">📊</p>
+                                                    <p className="text-xs text-gray-500 mt-0.5">Min CGPA</p>
+                                                    <p className="text-sm font-bold text-blue-400 mt-0.5">{company.cutoff_cgpa}</p>
+                                                </div>
+                                            )}
+                                            {(company.visit_month || company.visit_year) && (
+                                                <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-3 text-center">
+                                                    <p className="text-lg">📅</p>
+                                                    <p className="text-xs text-gray-500 mt-0.5">Visits YMCA</p>
+                                                    <p className="text-sm font-bold text-purple-400 mt-0.5">
+                                                        {[company.visit_month, company.visit_year].filter(Boolean).join(' ')}
+                                                    </p>
+                                                </div>
+                                            )}
+                                            {company.work_mode && (
+                                                <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-3 text-center">
+                                                    <p className="text-lg">🏢</p>
+                                                    <p className="text-xs text-gray-500 mt-0.5">Work Mode</p>
+                                                    <p className="text-sm font-bold text-orange-400 mt-0.5">{company.work_mode}</p>
+                                                </div>
+                                            )}
+                                            {company.bond && (
+                                                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
+                                                    <p className="text-lg">📋</p>
+                                                    <p className="text-xs text-gray-500 mt-0.5">Bond</p>
+                                                    <p className="text-sm font-bold text-red-400 mt-0.5">{company.bond}</p>
+                                                </div>
                                             )}
                                         </div>
-                                    </div>
-
-                                    {/* Lock message for unpaid AI rounds */}
-                                    {needsPayment && (
-                                        <p className="text-xs text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-lg px-3 py-2 mb-3">
-                                            🔒 Purchase a credit to unlock the AI Interview round
-                                        </p>
                                     )}
 
-                                    {/* Resources */}
-                                    {round.resources.length > 0 && (
-                                        <div>
-                                            <p className="text-xs text-gray-600 uppercase font-semibold mb-2 tracking-wide">Resources</p>
-                                            <ul className="space-y-1">
-                                                {round.resources.map((res, i) => (
-                                                    <li key={i}>
-                                                        <a
-                                                            href={res.link}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                            className="text-sm text-gray-500 hover:text-indigo-300 transition-colors"
-                                                        >
-                                                            📄 {res.title}
-                                                        </a>
+                                    {/* Roles + Branches */}
+                                    <div className="flex flex-wrap gap-4">
+                                        {company.roles_offered?.length > 0 && (
+                                            <div className="flex-1 min-w-48">
+                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">💼 Roles Offered</p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {company.roles_offered.map((role, i) => (
+                                                        <span key={i} className="text-sm px-3 py-1 bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 rounded-full font-medium">{role}</span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        {company.cutoff_branches?.length > 0 && (
+                                            <div className="flex-1 min-w-48">
+                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">🎓 Eligible Branches</p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {company.cutoff_branches.map((branch, i) => (
+                                                        <span key={i} className="text-sm px-3 py-1 bg-white/[0.07] text-gray-300 border border-white/[0.08] rounded-full">{branch}</span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Senior Tips */}
+                                    {company.senior_tips?.length > 0 && (
+                                        <div className="bg-yellow-500/[0.08] border border-yellow-500/20 rounded-xl p-5">
+                                            <h3 className="font-bold text-yellow-300 mb-3 flex items-center gap-2">
+                                                <span>💡</span> Senior Tips & Experiences
+                                            </h3>
+                                            <ul className="space-y-2">
+                                                {company.senior_tips.map((tip, i) => (
+                                                    <li key={i} className="flex items-start gap-2.5 text-sm text-gray-400">
+                                                        <span className="text-yellow-500 flex-shrink-0 mt-0.5">→</span>
+                                                        {tip}
                                                     </li>
                                                 ))}
                                             </ul>
                                         </div>
                                     )}
                                 </div>
+                            )}
+
+                            {/* Timeline */}
+                            <div className="relative">
+                                {company.rounds.map((round, index) => {
+                                    const info = roundLabels[round.round_type] || { label: round.round_type, emoji: '📋' };
+                                    const isLast = index === company.rounds.length - 1;
+                                    const isAIRound = round.round_type === 'ai_interview';
+                                    const needsPayment = isAIRound && credits <= 0;
+
+                                    return (
+                                        <div key={round._id} className="flex gap-4">
+                                            {/* Left side: Circle + Vertical Line */}
+                                            <div className="flex flex-col items-center">
+                                                <div className="w-10 h-10 rounded-full gradient-brand flex items-center justify-center text-white text-lg shrink-0 shadow-lg shadow-indigo-500/30">
+                                                    {info.emoji}
+                                                </div>
+                                                {!isLast && <div className="w-0.5 bg-white/[0.07] flex-1 min-h-8 mt-1"></div>}
+                                            </div>
+
+                                            {/* Right side: Expandable Round Card */}
+                                            <div className={`glass border border-white/[0.08] rounded-2xl overflow-hidden transition-all duration-300 flex-1 ${openRoundId === round._id ? 'border-indigo-500/30 shadow-lg shadow-indigo-500/10' : 'hover:border-white/[0.15]'} ${!isLast ? 'mb-4' : ''}`}>
+
+                                                {/* Header (Always Visible) */}
+                                                <div
+                                                    className="p-5 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                                                    onClick={() => setOpenRoundId(openRoundId === round._id ? null : round._id)}
+                                                >
+                                                    <div>
+                                                        <div className="flex items-center gap-2.5 mb-1">
+                                                            <span className="text-xs text-indigo-400 font-semibold uppercase tracking-wide">Round {round.round_order}</span>
+                                                        </div>
+                                                        <h3 className="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">{info.label}</h3>
+                                                    </div>
+
+                                                    <div className="flex items-center gap-4 shrink-0">
+                                                        {/* Quick status indicators on closed card */}
+                                                        {needsPayment && openRoundId !== round._id && (
+                                                            <span className="text-xs text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-full px-2 py-0.5">🔒 Locked</span>
+                                                        )}
+                                                        {round.resources?.length > 0 && openRoundId !== round._id && (
+                                                            <span className="text-xs text-gray-400">📚 {round.resources.length} prep files</span>
+                                                        )}
+
+                                                        <div className={`w-8 h-8 rounded-full border border-white/[0.08] flex items-center justify-center text-gray-400 transition-transform duration-300 ${openRoundId === round._id ? 'rotate-180 bg-white/[0.05] text-white' : 'bg-transparent group-hover:bg-white/[0.03]'}`}>
+                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Expanded Body */}
+                                                {openRoundId === round._id && (
+                                                    <div className="p-6 border-t border-white/[0.08] bg-black/20 space-y-6 animate-fade-in-up">
+
+                                                        {/* Action Buttons & Lock Message */}
+                                                        <div className="flex flex-col gap-3">
+                                                            {needsPayment && (
+                                                                <p className="text-xs text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-lg px-3 py-2">
+                                                                    🔒 Purchase a credit to unlock the AI Interview round
+                                                                </p>
+                                                            )}
+
+                                                            <div className="flex items-center gap-3 flex-wrap">
+                                                                {needsPayment && (
+                                                                    <button
+                                                                        onClick={() => handleBuyInterview(round._id)}
+                                                                        disabled={payingRoundId === round._id}
+                                                                        className="text-sm bg-gradient-to-r from-orange-500 to-red-500 text-white px-5 py-2 rounded-lg hover:from-orange-600 hover:to-red-600 transition-all font-semibold shadow-md shadow-orange-500/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                                                    >
+                                                                        {payingRoundId === round._id ? (
+                                                                            <>
+                                                                                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                                                                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                                                                </svg>
+                                                                                Processing...
+                                                                            </>
+                                                                        ) : (
+                                                                            '💳 Buy 1 Interview — ₹9'
+                                                                        )}
+                                                                    </button>
+                                                                )}
+
+                                                                {(!isAIRound || !needsPayment) && (
+                                                                    <Link
+                                                                        to={`/company/${id}/round/${round._id}`}
+                                                                        className="text-sm bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 px-5 py-2 rounded-lg hover:bg-indigo-500/25 transition-colors font-semibold flex items-center gap-2"
+                                                                    >
+                                                                        {isAIRound ? '🎤 Start AI Interview →' : 'View Details →'}
+                                                                    </Link>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Resources */}
+                                                        {round.resources.length > 0 && (
+                                                            <div className="pt-4 border-t border-white/[0.05]">
+                                                                <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-3">Preparation Resources</p>
+                                                                <ul className="space-y-2">
+                                                                    {round.resources.map((res, i) => (
+                                                                        <li key={i}>
+                                                                            <a
+                                                                                href={res.link}
+                                                                                target="_blank"
+                                                                                rel="noreferrer"
+                                                                                className="flex items-center gap-2 text-sm text-gray-400 hover:text-indigo-300 transition-colors bg-white/[0.02] p-2.5 rounded-lg border border-transparent hover:border-white/[0.05]"
+                                                                            >
+                                                                                <span className="text-gray-500">📄</span> {res.title}
+                                                                            </a>
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
-                        );
-                    })}
+                        </div>
+                    )}
                 </div>
+
+                {/* ─── Student Experiences Section ─── */}
+                {experiences.length > 0 && (
+                    <div className="mt-16">
+                        <div className="flex items-center gap-2 mb-6">
+                            <h2 className="text-xl font-bold text-white">Student Interview Experiences</h2>
+                            <span className="bg-blue-500/20 text-blue-400 text-xs px-2 py-0.5 rounded-full font-bold">{experiences.length}</span>
+                        </div>
+
+                        <div className="space-y-4">
+                            {experiences.map((exp) => (
+                                <div key={exp._id} className="glass border border-white/[0.08] rounded-2xl overflow-hidden hover:border-white/[0.15] transition-colors">
+
+                                    {/* Header (Always Visible) */}
+                                    <div
+                                        className="p-5 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4"
+                                        onClick={() => setOpenExpId(openExpId === exp._id ? null : exp._id)}
+                                    >
+                                        <div>
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <h3 className="text-lg font-bold text-white">{exp.role}</h3>
+                                                <span className="bg-white/10 text-gray-300 text-xs px-2 py-0.5 rounded font-medium">{exp.type}</span>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-400">
+                                                {exp.pass_out_year && <span>🎓 Batch {exp.pass_out_year}</span>}
+                                                {exp.branch && <span>• {exp.branch}</span>}
+                                                {exp.location && <span>• 📍 {exp.location}</span>}
+                                                {exp.stipend_or_ctc && <span className="text-green-400 font-medium">• 💰 {exp.stipend_or_ctc}</span>}
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4 shrink-0">
+                                            {exp.difficultyLevel && (
+                                                <div className="flex flex-col items-end">
+                                                    <div className="flex gap-0.5">
+                                                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(level => (
+                                                            <div key={level} className={`w-1.5 h-3 rounded-full ${level <= exp.difficultyLevel ? (exp.difficultyLevel > 7 ? 'bg-red-400' : exp.difficultyLevel > 4 ? 'bg-yellow-400' : 'bg-green-400') : 'bg-gray-700'}`}></div>
+                                                        ))}
+                                                    </div>
+                                                    <span className="text-xs text-gray-500 mt-1">Difficulty: {exp.difficultyLevel}/10</span>
+                                                </div>
+                                            )}
+                                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400">
+                                                {openExpId === exp._id ? '▲' : '▼'}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Expanded Body (AI Parsed Data) */}
+                                    {openExpId === exp._id && exp.details && (
+                                        <div className="p-6 border-t border-white/[0.08] bg-black/20 space-y-8 animate-fade-in-up">
+
+                                            {/* Round Breakdown */}
+                                            {exp.details.round_breakdown?.length > 0 && (
+                                                <div>
+                                                    <h4 className="text-indigo-400 font-semibold mb-3 flex items-center gap-2"><span>🔄</span> Round-by-Round Breakdown</h4>
+                                                    <div className="space-y-3">
+                                                        {exp.details.round_breakdown.map((round, idx) => (
+                                                            <div key={idx} className="bg-white/[0.03] border border-white/[0.05] p-4 rounded-xl">
+                                                                <p className="font-bold text-gray-200 mb-1">{round.round_name}</p>
+                                                                <p className="text-sm text-gray-400 leading-relaxed">{round.description}</p>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Technical & HR Questions */}
+                                            <div className="grid md:grid-cols-2 gap-6">
+                                                {exp.details.technical_questions?.length > 0 && (
+                                                    <div>
+                                                        <h4 className="text-orange-400 font-semibold mb-3 flex items-center gap-2"><span>💻</span> Technical Questions</h4>
+                                                        <ul className="space-y-2">
+                                                            {exp.details.technical_questions.map((q, i) => (
+                                                                <li key={i} className="flex gap-2 text-sm text-gray-300">
+                                                                    <span className="text-orange-500/50 mt-0.5">•</span> <span>{q}</span>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                )}
+                                                {exp.details.hr_questions?.length > 0 && (
+                                                    <div>
+                                                        <h4 className="text-pink-400 font-semibold mb-3 flex items-center gap-2"><span>🗣️</span> HR / Behavioral</h4>
+                                                        <ul className="space-y-2">
+                                                            {exp.details.hr_questions.map((q, i) => (
+                                                                <li key={i} className="flex gap-2 text-sm text-gray-300">
+                                                                    <span className="text-pink-500/50 mt-0.5">•</span> <span>{q}</span>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Project Focus & Pro Tip */}
+                                            <div className="grid md:grid-cols-2 gap-6">
+                                                {exp.details.project_focus && (
+                                                    <div className="bg-emerald-500/[0.05] border border-emerald-500/10 p-4 rounded-xl">
+                                                        <h4 className="text-emerald-400 font-semibold mb-2 flex items-center gap-2"><span>⚒️</span> Project Focus</h4>
+                                                        <p className="text-sm text-gray-400 leading-relaxed">{exp.details.project_focus}</p>
+                                                    </div>
+                                                )}
+                                                {exp.pro_tip && (
+                                                    <div className="bg-yellow-500/[0.05] border border-yellow-500/10 p-4 rounded-xl">
+                                                        <h4 className="text-yellow-400 font-semibold mb-2 flex items-center gap-2"><span>💡</span> Candidate's Pro-Tip</h4>
+                                                        <p className="text-sm text-gray-400 leading-relaxed italic">"{exp.pro_tip}"</p>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Footer Info */}
+                                            {exp.resources_used && (
+                                                <div className="pt-4 border-t border-white/[0.05] mt-6">
+                                                    <p className="text-xs text-gray-500 font-medium">📚 <strong className="text-gray-400">Preparation Resources:</strong> {exp.resources_used}</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
