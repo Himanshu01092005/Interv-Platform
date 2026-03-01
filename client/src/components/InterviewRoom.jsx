@@ -71,14 +71,20 @@ const InterviewRoom = ({ round }) => {
 
         recognition.onresult = (event) => {
             let interimText = '';
+            let finalUpdate = '';
 
             for (let i = event.resultIndex; i < event.results.length; i++) {
                 const result = event.results[i];
                 if (result.isFinal) {
-                    accumulatedRef.current += result[0].transcript + ' ';
+                    finalUpdate += result[0].transcript + ' ';
                 } else {
                     interimText += result[0].transcript;
                 }
+            }
+
+            // Only append to accumulated if we actually got new final text
+            if (finalUpdate) {
+                accumulatedRef.current += finalUpdate;
             }
 
             // Show live transcription
@@ -90,32 +96,35 @@ const InterviewRoom = ({ round }) => {
             if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
             silenceTimerRef.current = setTimeout(() => {
                 stopAndSubmit();
-            }, 3500);  // 3.5 seconds — long enough for a natural thinking pause
+            }, 3500);
         };
 
         recognition.onend = () => {
             // shouldRestart=true means it ended unexpectedly → restart
             if (shouldRestartRef.current) {
-                // Clear any stale silence timer before restarting
                 if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
                 try { recognition.start(); } catch (e) { /* already starting */ }
             } else {
                 // Ended cleanly (user stopped or silence timer fired)
                 setIsListening(false);
                 const finalMessage = accumulatedRef.current.trim();
+                // Send immediately if there is a message
                 if (finalMessage) {
                     setUserMessage(finalMessage);
                 }
                 accumulatedRef.current = '';
+                setTranscript('');
             }
         };
 
         recognition.onerror = (event) => {
-            if (event.error === 'no-speech') return;  // silence is not an error
+            if (event.error === 'no-speech') return;
             console.error('Speech recognition error:', event.error);
+            // On mobile, sometimes a network error stops the mic. We don't want it to spin forever.
             shouldRestartRef.current = false;
             setIsListening(false);
             accumulatedRef.current = '';
+            setTranscript('');
         };
 
         recognitionRef.current = recognition;
