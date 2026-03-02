@@ -11,7 +11,7 @@ const passport = require('../config/passport');
 // ===== POST /api/auth/register =====
 router.post('/register', async (req, res) => {
     try {
-        const { name, email, password, college, invite_code } = req.body;
+        const { name, email, password, college, invite_code, phone } = req.body;
 
         // Step 0: Validate invite code (required for beta access)
         if (!invite_code) {
@@ -20,6 +20,12 @@ router.post('/register', async (req, res) => {
         const code = await InviteCode.findOne({ code: invite_code.toUpperCase().trim() });
         if (!code || !code.isValid()) {
             return res.status(403).json({ message: 'Invalid or expired invite code. Ask Himanshu for a valid code.' });
+        }
+
+        // Step 0.5: Basic Email Validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({ message: 'Invalid email address format' });
         }
 
         // Step 1: Check if user already exists
@@ -38,6 +44,7 @@ router.post('/register', async (req, res) => {
             email,
             password: hashedPassword,
             college: college || 'YMCA',
+            phone: phone || '',
         });
 
         // Step 4: Mark invite code as used

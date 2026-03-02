@@ -4,6 +4,7 @@ const Schema = mongoose.Schema;
 const UserSchema = new Schema({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
+    phone: { type: String, default: '' },
     password: { type: String, required: true },
     college: { type: String, default: 'YMCA' },
     credits: { type: Number, default: 0 },

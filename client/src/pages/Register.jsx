@@ -18,6 +18,7 @@ const Field = ({ label, hint, ...props }) => (
 const Register = () => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
+    const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [college, setCollege] = useState('YMCA');
     const [inviteCode, setInviteCode] = useState('');
@@ -30,10 +31,17 @@ const Register = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            setError('Please enter a valid email address');
+            return;
+        }
+
         setLoading(true);
         try {
             const res = await axios.post(`${import.meta.env.VITE_API_URL}/auth/register`, {
-                name, email, password, college, invite_code: inviteCode,
+                name, email, phone, password, college, invite_code: inviteCode,
             });
             login(res.data.token, res.data.user);
             navigate('/');
@@ -68,7 +76,7 @@ const Register = () => {
 
                 <div className="mb-6">
                     <h1 className="text-2xl font-bold text-white">Create account</h1>
-                    <p className="text-[var(--theme-text-muted)] text-sm mt-1">Invite-only — ask Himanshu for your code</p>
+                    <p className="text-[var(--theme-text-muted)] text-sm mt-1">Invite-only — ask Admin for your code</p>
                 </div>
 
                 {error && (
@@ -79,10 +87,13 @@ const Register = () => {
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
-                        <Field label="Full Name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Himanshu" required />
+                        <Field label="Full Name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Name" required />
                         <Field label="College" type="text" value={college} onChange={e => setCollege(e.target.value)} placeholder="YMCA" />
                     </div>
-                    <Field label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required />
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required />
+                        <Field label="Phone (Optional)" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91..." />
+                    </div>
                     <Field label="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} />
                     <Field
                         label="🔑 Invite Code"
