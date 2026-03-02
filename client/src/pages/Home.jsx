@@ -14,8 +14,8 @@ const CompanyCard = ({ company }) => {
         <Link to={path} className="card-gradient rounded-2xl p-6 transition-all duration-300 group cursor-pointer flex flex-col h-full bg-[var(--theme-surface)]">
             <div className="flex justify-between items-start mb-4">
                 <div className="w-12 h-12 rounded-xl bg-black/5 dark:bg-white/5 p-2 flex items-center justify-center border border-black/10 dark:border-white/10 shadow-sm">
-                    {company.logo_url ? (
-                        <img src={company.logo_url} alt={company.name} className="w-full h-full object-contain drop-shadow-sm" />
+                    {company.logo ? (
+                        <img src={company.logo} alt={company.name} className="w-full h-full object-contain drop-shadow-sm" />
                     ) : (
                         <span className="text-2xl">{company.icon || '🏢'}</span>
                     )}
@@ -72,6 +72,11 @@ const CompanyCard = ({ company }) => {
 const Home = () => {
     const [companies, setCompanies] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(false);
+    const [totalCount, setTotalCount] = useState(0);
+
     const [tab, setTab] = useState('all'); // 'all' | 'ymca' | 'off'
     const [search, setSearch] = useState('');
     const [sortBy, setSortBy] = useState('popular'); // 'popular', 'newest', 'az'
@@ -91,16 +96,12 @@ const Home = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    // Theme initialization
     useEffect(() => {
-        // Retrieve theme preference from local storage if available
         const savedTheme = localStorage.getItem('theme');
         if (savedTheme === 'light') {
             setIsLight(true);
         }
-
-        axios.get(`${import.meta.env.VITE_API_URL}/companies`)
-            .then(res => { setCompanies(res.data); setLoading(false); })
-            .catch(() => setLoading(false));
     }, []);
 
     // Theme toggle effect
@@ -114,17 +115,41 @@ const Home = () => {
         }
     }, [isLight]);
 
-    const filtered = companies
-        .filter(c => {
-            const matchesTab = tab === 'all' ? true : tab === 'ymca' ? !c.is_off_campus : c.is_off_campus;
-            const matchesSearch = !search || c.name.toLowerCase().includes(search.toLowerCase());
-            return matchesTab && matchesSearch && c.is_visible !== false;
-        })
-        .sort((a, b) => {
-            if (sortBy === 'az') return a.name.localeCompare(b.name);
-            if (sortBy === 'newest') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-            return 0; // Default popular, ideally based on metrics if available
-        });
+    const fetchCompanies = async (pageNum = 1, isLoadMore = false) => {
+        if (pageNum === 1) setLoading(true);
+        else setLoadingMore(true);
+
+        try {
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/companies`, {
+                params: { page: pageNum, limit: 9, tab, search, sortBy }
+            });
+
+            if (isLoadMore) {
+                setCompanies(prev => [...prev, ...res.data.companies]);
+            } else {
+                setCompanies(res.data.companies);
+            }
+
+            setHasMore(res.data.hasMore);
+            setTotalCount(res.data.totalCount);
+        } catch (error) {
+            console.error("Failed to fetch companies:", error);
+        } finally {
+            setLoading(false);
+            setLoadingMore(false);
+        }
+    };
+
+    // Fetch data when filters or search changes (with debounce)
+    useEffect(() => {
+        setPage(1); // Reset to page 1 on filter changes
+        const timeoutId = setTimeout(() => {
+            fetchCompanies(1, false);
+        }, 300);
+
+        return () => clearTimeout(timeoutId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tab, search, sortBy]);
 
     return (
         <div className="min-h-screen flex flex-col font-sans transition-colors duration-300 pb-20 lg:pb-0" style={{ backgroundColor: 'var(--theme-bg)' }}>
@@ -289,7 +314,7 @@ const Home = () => {
                             <SkeletonCard key={i} className="h-48 rounded-2xl" />
                         ))}
                     </div>
-                ) : filtered.length === 0 ? (
+                ) : companies.length === 0 ? (
                     <div className="text-center py-24 border border-dashed border-[var(--theme-border-strong)] rounded-3xl bg-[var(--theme-surface)]/50">
                         <LayoutGrid className="w-16 h-16 text-[var(--theme-border-strong)] mx-auto mb-4" />
                         <h3 className="text-xl font-bold text-[var(--theme-text-primary)] mb-2">No companies found</h3>
@@ -299,7 +324,7 @@ const Home = () => {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 stagger">
-                        {filtered.map(c => (
+                        {companies.map(c => (
                             <div key={c._id} className="animate-fade-in-up h-full">
                                 <CompanyCard company={c} />
                             </div>
@@ -307,11 +332,35 @@ const Home = () => {
                     </div>
                 )}
 
+                {/* Load More Button */}
+                {hasMore && (
+                    <div className="flex justify-center mt-12 mb-4">
+                        <button
+                            onClick={() => {
+                                const nextPage = page + 1;
+                                setPage(nextPage);
+                                fetchCompanies(nextPage, true);
+                            }}
+                            disabled={loadingMore}
+                            className="bg-[var(--theme-surface-2)] hover:bg-[var(--theme-surface)] text-[var(--theme-text-primary)] border border-[var(--theme-border-strong)] px-8 py-3 rounded-xl font-bold transition-all shadow-sm flex items-center gap-3 cursor-pointer disabled:opacity-50"
+                        >
+                            {loadingMore ? (
+                                <>
+                                    <span className="w-4 h-4 rounded-full border-2 border-[var(--theme-text-secondary)] border-t-transparent animate-spin"></span>
+                                    Loading...
+                                </>
+                            ) : (
+                                'Load More Companies'
+                            )}
+                        </button>
+                    </div>
+                )}
+
                 {/* Pagination Status */}
-                {!loading && filtered.length > 0 && (
-                    <div className="mt-16 text-center">
-                        <p className="text-[10px] text-[var(--theme-text-muted)] mt-5 font-bold tracking-widest uppercase">
-                            Showing {filtered.length} of {companies.length} Companies
+                {!loading && companies.length > 0 && (
+                    <div className="mt-8 text-center">
+                        <p className="text-[10px] text-[var(--theme-text-muted)] font-bold tracking-widest uppercase">
+                            Showing {companies.length} of {totalCount} Companies
                         </p>
                     </div>
                 )}

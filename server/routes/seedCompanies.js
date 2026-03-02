@@ -12,6 +12,7 @@ const SEED_COMPANIES = [
     {
         name: 'Google',
         icon: '🔵',
+        logo: 'https://logo.clearbit.com/google.com',
         color: 'from-blue-500/20 to-green-500/20',
         border: 'border-blue-500/30',
         badge: 'FAANG',
@@ -38,6 +39,7 @@ const SEED_COMPANIES = [
     {
         name: 'Amazon',
         icon: '🟠',
+        logo: 'https://logo.clearbit.com/amazon.com',
         color: 'from-orange-500/20 to-yellow-500/20',
         border: 'border-orange-500/30',
         badge: 'FAANG',
@@ -63,6 +65,7 @@ const SEED_COMPANIES = [
     {
         name: 'Microsoft',
         icon: '🟦',
+        logo: 'https://logo.clearbit.com/microsoft.com',
         color: 'from-blue-600/20 to-cyan-500/20',
         border: 'border-blue-600/30',
         badge: 'FAANG',
@@ -88,6 +91,7 @@ const SEED_COMPANIES = [
     {
         name: 'Flipkart',
         icon: '🛒',
+        logo: 'https://logo.clearbit.com/flipkart.com',
         color: 'from-yellow-500/20 to-amber-500/20',
         border: 'border-yellow-500/30',
         badge: 'Indian Unicorn',
@@ -113,6 +117,7 @@ const SEED_COMPANIES = [
     {
         name: 'Zomato',
         icon: '🍔',
+        logo: 'https://logo.clearbit.com/zomato.com',
         color: 'from-red-500/20 to-orange-400/20',
         border: 'border-red-500/30',
         badge: 'Indian Unicorn',
@@ -138,6 +143,7 @@ const SEED_COMPANIES = [
     {
         name: 'Atlassian',
         icon: '🔷',
+        logo: 'https://logo.clearbit.com/atlassian.com',
         color: 'from-blue-400/20 to-indigo-500/20',
         border: 'border-blue-400/30',
         badge: 'Global Product',
@@ -163,6 +169,7 @@ const SEED_COMPANIES = [
     {
         name: 'Adobe',
         icon: '🔴',
+        logo: 'https://logo.clearbit.com/adobe.com',
         color: 'from-red-600/20 to-pink-500/20',
         border: 'border-red-600/30',
         badge: 'MNC Product',
@@ -188,6 +195,7 @@ const SEED_COMPANIES = [
     {
         name: 'Razorpay',
         icon: '💳',
+        logo: 'https://logo.clearbit.com/razorpay.com',
         color: 'from-blue-700/20 to-violet-500/20',
         border: 'border-blue-700/30',
         badge: 'Fintech Unicorn',
@@ -213,6 +221,7 @@ const SEED_COMPANIES = [
     {
         name: 'Directi / Radix',
         icon: '🌐',
+        logo: 'https://logo.clearbit.com/radix.website',
         color: 'from-teal-500/20 to-green-500/20',
         border: 'border-teal-500/30',
         badge: 'Product (India)',

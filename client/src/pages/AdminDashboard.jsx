@@ -317,13 +317,17 @@ const AdminDashboard = () => {
                                 </div>
                             </label>
 
+                            <input required placeholder="Company name *" value={newCompany.name}
+                                onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
+                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                            />
                             <div className="flex gap-3">
-                                <input placeholder="Icon emoji (e.g. 🔵)" value={newCompany.icon}
+                                <input placeholder="Icon emoji" value={newCompany.icon}
                                     onChange={(e) => setNewCompany({ ...newCompany, icon: e.target.value })}
-                                    className="w-20 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-sm text-center outline-none focus:border-blue-500"
+                                    className="w-24 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-sm text-center outline-none focus:border-blue-500"
                                 />
-                                <input required placeholder="Company name *" value={newCompany.name}
-                                    onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
+                                <input placeholder="Logo Image URL (optional)" value={newCompany.logo}
+                                    onChange={(e) => setNewCompany({ ...newCompany, logo: e.target.value })}
                                     className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
                                 />
                             </div>
@@ -395,13 +399,17 @@ const AdminDashboard = () => {
                         <form onSubmit={handleEditCompany} className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
 
                             {/* Always shown */}
+                            <input required placeholder="Company name *" value={editingCompany.name}
+                                onChange={(e) => setEditingCompany({ ...editingCompany, name: e.target.value })}
+                                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
+                            />
                             <div className="flex gap-2">
-                                <input placeholder="Icon" value={editingCompany.icon || '🏢'}
+                                <input placeholder="Icon emoji" value={editingCompany.icon || '🏢'}
                                     onChange={(e) => setEditingCompany({ ...editingCompany, icon: e.target.value })}
-                                    className="w-16 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-sm text-center outline-none focus:border-blue-500"
+                                    className="w-24 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-sm text-center outline-none focus:border-blue-500"
                                 />
-                                <input required placeholder="Company name *" value={editingCompany.name}
-                                    onChange={(e) => setEditingCompany({ ...editingCompany, name: e.target.value })}
+                                <input placeholder="Logo Image URL (optional)" value={editingCompany.logo || ''}
+                                    onChange={(e) => setEditingCompany({ ...editingCompany, logo: e.target.value })}
                                     className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500"
                                 />
                             </div>
