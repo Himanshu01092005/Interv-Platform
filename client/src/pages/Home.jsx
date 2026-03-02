@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Logo from '../assets/Pokecut_1772436376369.png';
 import { SkeletonCard } from '../components/ui/Skeleton';
-import { Sun, Moon, Search, Briefcase, Users, LayoutGrid, CheckCircle2, Bookmark } from 'lucide-react';
+import { Sun, Moon, Search, Briefcase, Users, LayoutGrid, CheckCircle2, Bookmark, Lightbulb, Mic } from 'lucide-react';
 
 const CompanyCard = ({ company }) => {
     const isOff = company.is_off_campus;
@@ -392,12 +392,12 @@ const Home = () => {
                     <span className="text-[10px] font-medium">History</span>
                 </Link>
                 <Link to="/quick-interview" className="flex flex-col items-center gap-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">
-                    <span className="material-symbols-outlined text-2xl">mic</span>
+                    <Mic className="w-5 h-5" />
                     <span className="text-[10px] font-medium">Mock</span>
                 </Link>
                 {seniorAdviceEnabled && (
                     <Link to="/senior-advice" className="flex flex-col items-center gap-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">
-                        <span className="material-symbols-outlined text-2xl">tips_and_updates</span>
+                        <Lightbulb className="w-5 h-5" />
                         <span className="text-[10px] font-medium">Advice</span>
                     </Link>
                 )}
