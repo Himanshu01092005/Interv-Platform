@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Logo from '../assets/Pokecut_1772436376369.png';
 import { SkeletonCard } from '../components/ui/Skeleton';
-import { Sun, Moon, Search, Briefcase, Users, LayoutGrid, CheckCircle2 } from 'lucide-react';
+import { Sun, Moon, Search, Briefcase, Users, LayoutGrid, CheckCircle2, Bookmark } from 'lucide-react';
 
 const CompanyCard = ({ company }) => {
     const isOff = company.is_off_campus;
@@ -151,6 +151,7 @@ const Home = () => {
                         <Link to="/off-campus" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">Off-Campus</Link>
                         <Link to="/history" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">History</Link>
                         <Link to="/quick-interview" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">Mock Interview</Link>
+                        <Link to="/senior-advice" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">Senior Advice</Link>
                     </nav>
 
                     {/* Right: Actions & User */}
@@ -199,6 +200,14 @@ const Home = () => {
                                             <LayoutGrid className="w-4 h-4 text-[var(--theme-text-secondary)]" />
                                             Dashboard
                                         </Link>
+                                        <Link
+                                            to="/followed-companies"
+                                            className="w-full text-left px-4 py-2 text-sm font-medium text-[var(--theme-text-primary)] hover:bg-[var(--theme-surface-2)] transition-colors flex items-center gap-2"
+                                            onClick={() => setIsProfileOpen(false)}
+                                        >
+                                            <Bookmark className="w-4 h-4 text-[var(--theme-text-secondary)]" />
+                                            Followed Companies
+                                        </Link>
                                     </div>
                                     <div className="border-t border-[var(--theme-border)] py-1 mt-1">
                                         <button
@@ -223,7 +232,7 @@ const Home = () => {
                     {/* Small Badge */}
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--theme-surface-2)] border border-[var(--theme-border)] mb-8 shadow-sm">
                         <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                        <span className="text-[10px] font-bold tracking-wider text-[var(--theme-text-muted)] uppercase">Now Supporting 20+ Top Tech OnCampus Companies</span>
+                        <span className="text-[10px] font-bold tracking-wider text-[var(--theme-text-muted)] uppercase">Now Supporting 20+ Top Tech On-Campus Companies</span>
                     </div>
 
                     {/* H1 & Subtitle */}
@@ -381,8 +390,12 @@ const Home = () => {
                     <span className="text-[10px] font-medium">History</span>
                 </Link>
                 <Link to="/quick-interview" className="flex flex-col items-center gap-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">
-                    <CheckCircle2 className="w-5 h-5" />
+                    <span className="material-symbols-outlined text-2xl">mic</span>
                     <span className="text-[10px] font-medium">Mock</span>
+                </Link>
+                <Link to="/senior-advice" className="flex flex-col items-center gap-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">
+                    <span className="material-symbols-outlined text-2xl">tips_and_updates</span>
+                    <span className="text-[10px] font-medium">Advice</span>
                 </Link>
             </div>
         </div>

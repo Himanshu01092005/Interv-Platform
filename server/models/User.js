@@ -10,6 +10,7 @@ const UserSchema = new Schema({
     resume_url: { type: String, default: '' },
     role: { type: String, enum: ['student', 'admin'], default: 'student' },
     interview_history: [{ type: Schema.Types.ObjectId, ref: 'InterviewResult' }],
+    followed_companies: [{ type: Schema.Types.ObjectId, ref: 'Company' }],
     created_at: { type: Date, default: Date.now },
 });
 

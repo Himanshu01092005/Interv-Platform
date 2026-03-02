@@ -16,6 +16,8 @@ import AdminResources from './pages/AdminResources';
 import AdminInviteCodes from './pages/AdminInviteCodes';
 import AdminRoundManager from './pages/AdminRoundManager';
 import ComingSoon from './pages/ComingSoon';
+import FollowedCompanies from './pages/FollowedCompanies';
+import SeniorAdvice from './pages/SeniorAdvice';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
@@ -45,6 +47,10 @@ function App() {
 
             {/* Interview history */}
             <Route path="/history" element={<ProtectedRoute><InterviewHistory /></ProtectedRoute>} />
+
+            {/* Senior Advice and Followed Companies */}
+            <Route path="/senior-advice" element={<ProtectedRoute><SeniorAdvice /></ProtectedRoute>} />
+            <Route path="/followed-companies" element={<ProtectedRoute><FollowedCompanies /></ProtectedRoute>} />
 
             {/* Protected routes — require login */}
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />

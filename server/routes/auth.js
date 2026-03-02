@@ -117,7 +117,8 @@ router.get('/me', auth, async (req, res) => {
     try {
         const user = await User.findById(req.user)
             .select('-password')
-            .populate('interview_history');
+            .populate('interview_history')
+            .populate('followed_companies', 'name icon logo is_off_campus roles_offered');
         res.json(user);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -153,6 +154,53 @@ router.get('/google/callback',
         res.redirect(`${process.env.CLIENT_URL}/auth/callback?token=${token}`);
     }
 );
+
+
+// ===== POST /api/auth/follow/:companyId =====
+router.post('/follow/:companyId', auth, async (req, res) => {
+    try {
+        const user = await User.findById(req.user);
+        if (!user) return res.status(404).json({ message: 'User not found' });
+
+        if (!user.followed_companies.includes(req.params.companyId)) {
+            user.followed_companies.push(req.params.companyId);
+            await user.save();
+        }
+
+        const updatedUser = await User.findById(req.user)
+            .select('-password')
+            .populate('interview_history')
+            .populate('followed_companies', 'name icon logo is_off_campus roles_offered');
+
+        res.json(updatedUser.followed_companies);
+    } catch (error) {
+        console.error('Follow error:', error);
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// ===== DELETE /api/auth/follow/:companyId =====
+router.delete('/follow/:companyId', auth, async (req, res) => {
+    try {
+        const user = await User.findById(req.user);
+        if (!user) return res.status(404).json({ message: 'User not found' });
+
+        user.followed_companies = user.followed_companies.filter(
+            id => id.toString() !== req.params.companyId
+        );
+        await user.save();
+
+        const updatedUser = await User.findById(req.user)
+            .select('-password')
+            .populate('interview_history')
+            .populate('followed_companies', 'name icon logo is_off_campus roles_offered');
+
+        res.json(updatedUser.followed_companies);
+    } catch (error) {
+        console.error('Unfollow error:', error);
+        res.status(500).json({ message: error.message });
+    }
+});
 
 
 // ===== POST /api/auth/google/complete — new Google user submits invite code =====

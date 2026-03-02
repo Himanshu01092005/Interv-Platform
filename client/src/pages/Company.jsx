@@ -1,9 +1,10 @@
-import { useParams, Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import Logo from '../assets/Logo.png';
+import Logo from '../assets/Pokecut_1772436376369.png';
 import { SkeletonCard, Skeleton } from '../components/ui/Skeleton';
+import { Bookmark, Share2 } from 'lucide-react';
 
 // Maps round_type to a nice label and emoji
 const roundLabels = {
@@ -23,8 +24,30 @@ const Company = () => {
     const [openExpId, setOpenExpId] = useState(null); // the ID of the experience currently expanded
     const [openRoundId, setOpenRoundId] = useState(null); // the ID of the roadmap round currently expanded
     const [isRoadmapOpen, setIsRoadmapOpen] = useState(false); // Whether the whole Interview Roadmap section is expanded
+    const [isFollowLoading, setIsFollowLoading] = useState(false);
 
     const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
+
+    // Check if the user is following this company
+    const isFollowing = user?.followed_companies?.some(c => (c._id || c) === company?._id);
+
+    const handleFollow = async () => {
+        if (!user) return alert('Please log in to follow companies.');
+        setIsFollowLoading(true);
+        try {
+            if (isFollowing) {
+                await axios.delete(`${import.meta.env.VITE_API_URL}/auth/follow/${company._id}`, authHeaders);
+            } else {
+                await axios.post(`${import.meta.env.VITE_API_URL}/auth/follow/${company._id}`, {}, authHeaders);
+            }
+            await refreshUser(); // Fetch updated user data after follow/unfollow
+        } catch (err) {
+            console.error('Error toggling follow:', err);
+            alert('Could not update follow status.');
+        } finally {
+            setIsFollowLoading(false);
+        }
+    };
 
     useEffect(() => {
         axios.get(`${import.meta.env.VITE_API_URL}/companies/${id}`)
@@ -117,16 +140,21 @@ const Company = () => {
         setPayingRoundId(null);
     };
 
-    // Loading skeleton
     if (!company) {
         return (
-            <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-text-primary)]" className="bg-[var(--theme-bg)] text-[var(--theme-text-primary)]">
-                <nav className="sticky top-0 z-40 border-b border-[var(--theme-border)] px-6 h-16 flex items-center gap-4"
-                    className="glass">
-                    <img src={Logo} alt="Interv" className="h-7 object-contain" />
-                    <div className="flex-1" />
-                    <div className="skeleton h-4 w-32 rounded-lg" />
-                </nav>
+            <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-text-primary)]">
+                <header className="sticky top-0 z-40 w-full glass border-b border-[var(--theme-border)]">
+                    <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center gap-4">
+                        <div className="flex items-center gap-3 p-1">
+                            <div className="flex items-center justify-center bg-[var(--theme-surface-2)] rounded-lg">
+                                <img alt="Logo" className="w-8 h-8 object-contain" src={Logo} />
+                            </div>
+                            <span className="font-bold text-lg tracking-[0.5px] text-[var(--theme-text-primary)]">INTERV</span>
+                        </div>
+                        <div className="h-5 w-px bg-[var(--theme-border)] mx-2"></div>
+                        <div className="skeleton h-4 w-32 rounded-lg" />
+                    </div>
+                </header>
                 <div className="max-w-[1200px] mx-auto px-6 py-10 space-y-4">
                     <div className="skeleton h-28 rounded-2xl" />
                     {[1, 2, 3].map(i => <SkeletonCard key={i} />)}
@@ -136,17 +164,23 @@ const Company = () => {
     }
 
     return (
-        <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-text-primary)]" className="bg-[var(--theme-bg)] text-[var(--theme-text-primary)]">
+        <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-text-primary)]">
 
-            {/* ─── Nav ─── */}
-            <nav className="sticky top-0 z-40 border-b border-[var(--theme-border)]"
-                className="glass">
+            {/* ─── Header ─── */}
+            <header className="sticky top-0 z-40 w-full glass border-b border-[var(--theme-border)]">
                 <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center gap-4">
-                    <Link to="/"><img src={Logo} alt="Interv" className="h-7 object-contain" /></Link>
-                    <span className="text-[var(--theme-text-primary)]/20 text-lg">/</span>
-                    <span className="text-[var(--theme-text-secondary)] text-sm font-medium truncate">{company.name}</span>
+                    <Link to="/" className="flex items-center gap-3 cursor-pointer p-1 group">
+                        <div className="flex items-center justify-center bg-[var(--theme-surface-2)] rounded-lg group-hover:bg-[var(--theme-surface-strong)] transition-colors">
+                            <img alt="Logo" className="w-8 h-8 object-contain" src={Logo} />
+                        </div>
+                        <span className="font-bold text-lg tracking-[0.5px] text-[var(--theme-text-primary)] group-hover:text-indigo-400 transition-colors">INTERV</span>
+                    </Link>
+                    <div className="h-5 w-px bg-[var(--theme-border)] mx-2"></div>
+                    <span className="text-sm font-semibold text-[var(--theme-text-secondary)] flex items-center gap-2 truncate">
+                        {company.is_off_campus ? '🌍' : '🏫'} {company.name}
+                    </span>
                 </div>
-            </nav>
+            </header>
 
             <div className="max-w-[1200px] mx-auto px-6 py-8">
                 {/* Back */}
@@ -169,7 +203,22 @@ const Company = () => {
                                 <span className="text-xs bg-green-500/15 text-green-400 border border-green-500/20 px-2 py-0.5 rounded-full font-medium">🏫 YMCA</span>
                             )}
                         </div>
-                        <p className="text-[var(--theme-text-muted)] text-sm mt-1 leading-relaxed">{company.description}</p>
+                        <p className="text-[var(--theme-text-muted)] text-sm mt-1 leading-relaxed max-w-2xl">{company.description}</p>
+
+                        <div className="flex flex-wrap gap-4 mt-5">
+                            <button
+                                onClick={handleFollow}
+                                disabled={isFollowLoading}
+                                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg ${isFollowing ? 'bg-[var(--theme-surface-2)] text-[var(--theme-text-primary)] border border-[var(--theme-border)]' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/25'} disabled:opacity-50`}
+                            >
+                                <Bookmark className={`w-5 h-5 ${isFollowing ? 'fill-current text-indigo-400' : ''}`} />
+                                {isFollowing ? 'Following' : 'Follow Company'}
+                            </button>
+                            <button className="flex items-center gap-2 bg-[var(--theme-surface-2)] border border-[var(--theme-border)] hover:border-indigo-500/50 text-[var(--theme-text-primary)] px-6 py-2.5 rounded-xl font-semibold text-sm transition-all group">
+                                <Share2 className="w-5 h-5 text-[var(--theme-text-secondary)] group-hover:text-[var(--theme-text-primary)] transition-colors shrink-0" />
+                                Share
+                            </button>
+                        </div>
                     </div>
                     {/* Credits */}
                     <div className="text-center bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-4 py-3 shrink-0">

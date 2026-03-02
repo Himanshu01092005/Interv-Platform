@@ -4,6 +4,19 @@ const Company = require('../models/Company');
 const Round = require('../models/Round'); // needed so Mongoose can populate rounds
 const Experience = require('../models/Experience');
 
+// GET /api/companies/advice/senior — fetch all companies that have senior tips
+router.get('/advice/senior', async (req, res) => {
+    try {
+        const companiesWithTips = await Company.find({
+            senior_tips: { $exists: true, $not: { $size: 0 } },
+            is_visible: { $ne: false }
+        }).select('name logo icon is_off_campus senior_tips');
+        res.json(companiesWithTips);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 // GET /api/companies — get paginated, filtered, and sorted companies
 router.get('/', async (req, res) => {
     try {
