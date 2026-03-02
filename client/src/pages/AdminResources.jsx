@@ -121,14 +121,14 @@ const AdminResources = () => {
     });
 
     return (
-        <div className="min-h-screen bg-gray-950 text-white px-4 py-10">
+        <div className="min-h-screen bg-[var(--theme-bg)] text-white px-4 py-10">
             <div className="max-w-5xl mx-auto">
 
                 {/* Header */}
                 <div className="mb-8">
-                    <Link to="/admin" className="text-sm text-gray-500 hover:text-gray-300">← Admin Dashboard</Link>
+                    <Link to="/admin" className="text-sm text-[var(--theme-text-muted)] hover:text-[var(--theme-text-secondary)]">← Admin Dashboard</Link>
                     <h1 className="text-2xl font-bold mt-2">🔗 Resource Manager</h1>
-                    <p className="text-gray-400 text-sm mt-1">Add curated LeetCode/GFG/YouTube links for any company's practice sheet</p>
+                    <p className="text-[var(--theme-text-secondary)] text-sm mt-1">Add curated LeetCode/GFG/YouTube links for any company's practice sheet</p>
                 </div>
 
                 <div className="flex flex-col lg:flex-row gap-6">
@@ -143,19 +143,19 @@ const AdminResources = () => {
                                 { key: 'off_campus', label: '🌐 Off-campus' },
                             ].map(({ key, label }) => (
                                 <button key={key} onClick={() => setFilter(key)}
-                                    className={`flex-1 text-xs py-1.5 rounded-lg font-medium cursor-pointer transition-all ${filter === key ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white'}`}>
+                                    className={`flex-1 text-xs py-1.5 rounded-lg font-medium cursor-pointer transition-all ${filter === key ? 'bg-blue-600 text-white' : 'bg-[var(--theme-surface-2)] text-[var(--theme-text-secondary)] hover:text-white'}`}>
                                     {label}
                                 </button>
                             ))}
                         </div>
 
                         {companiesLoading ? (
-                            <div className="text-gray-500 text-sm py-4 text-center">Loading...</div>
+                            <div className="text-[var(--theme-text-muted)] text-sm py-4 text-center">Loading...</div>
                         ) : (
                             <div className="space-y-1 max-h-[70vh] overflow-y-auto">
                                 {filteredCompanies.map(c => (
                                     <button key={c._id} onClick={() => handleCompanySelect(c)}
-                                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-sm transition-all cursor-pointer ${selectedCompany?._id === c._id ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'}`}>
+                                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-sm transition-all cursor-pointer ${selectedCompany?._id === c._id ? 'bg-blue-600 text-white' : 'text-[var(--theme-text-secondary)] hover:bg-[var(--theme-surface-2)]'}`}>
                                         <span className="text-base">{c.icon || '🏢'}</span>
                                         <span className="flex-1 truncate font-medium">{c.name}</span>
                                         <span className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${c.is_off_campus ? 'bg-purple-500/20 text-purple-300' : 'bg-green-500/20 text-green-300'}`}>
@@ -173,7 +173,7 @@ const AdminResources = () => {
                     {/* ─── RIGHT: Form + List ─── */}
                     <div className="flex-1 min-w-0">
                         {!selectedCompany ? (
-                            <div className="py-20 text-center text-gray-600 border border-dashed border-gray-700 rounded-2xl">
+                            <div className="py-20 text-center text-gray-600 border border-dashed border-[var(--theme-border-strong)] rounded-2xl">
                                 Select a company on the left
                             </div>
                         ) : (
@@ -186,12 +186,12 @@ const AdminResources = () => {
                                 </h2>
 
                                 {/* Add/Edit Form */}
-                                <form onSubmit={handleSubmit} className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 mb-6">
-                                    <h3 className="font-bold mb-4 text-sm text-gray-300">
+                                <form onSubmit={handleSubmit} className="bg-[var(--theme-surface-2)]/50 border border-[var(--theme-border-strong)] rounded-2xl p-6 mb-6">
+                                    <h3 className="font-bold mb-4 text-sm text-[var(--theme-text-secondary)]">
                                         {editId ? '✏️ Edit Resource' : '➕ Add Resource'}
                                         {editId && (
                                             <button type="button" onClick={() => { setEditId(null); setForm({ ...EMPTY_FORM, company: selectedCompany._id }); }}
-                                                className="ml-3 text-xs text-gray-500 hover:text-gray-300 cursor-pointer">
+                                                className="ml-3 text-xs text-[var(--theme-text-muted)] hover:text-[var(--theme-text-secondary)] cursor-pointer">
                                                 Cancel
                                             </button>
                                         )}
@@ -200,25 +200,25 @@ const AdminResources = () => {
                                         <div className="sm:col-span-2">
                                             <input name="title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                                                 placeholder="Resource title (e.g. Two Sum)*" required
-                                                className="w-full bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
+                                                className="w-full bg-gray-700 border border-[var(--theme-border)] rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
                                         </div>
                                         <div className="sm:col-span-2">
                                             <input name="url" value={form.url} onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
                                                 placeholder="URL (LeetCode / GFG / YouTube)*" required
-                                                className="w-full bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
+                                                className="w-full bg-gray-700 border border-[var(--theme-border)] rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
                                         </div>
                                         <input name="section" value={form.section} onChange={e => setForm(f => ({ ...f, section: e.target.value }))}
                                             placeholder="Section (e.g. Arrays & Hashing)"
-                                            className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
+                                            className="bg-gray-700 border border-[var(--theme-border)] rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
                                         <input name="topic" value={form.topic} onChange={e => setForm(f => ({ ...f, topic: e.target.value }))}
                                             placeholder="Topic tag (e.g. HashMap)"
-                                            className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
+                                            className="bg-gray-700 border border-[var(--theme-border)] rounded-xl px-4 py-2.5 text-sm placeholder-gray-500 outline-none focus:border-blue-500" />
                                         <select name="platform" value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
-                                            className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 cursor-pointer">
+                                            className="bg-gray-700 border border-[var(--theme-border)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 cursor-pointer">
                                             {PLATFORMS.map(p => <option key={p} value={p}>{PLATFORM_ICONS[p]} {p}</option>)}
                                         </select>
                                         <select name="difficulty" value={form.difficulty} onChange={e => setForm(f => ({ ...f, difficulty: e.target.value }))}
-                                            className="bg-gray-700 border border-gray-600 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 cursor-pointer">
+                                            className="bg-gray-700 border border-[var(--theme-border)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 cursor-pointer">
                                             {DIFFICULTIES.map(d => <option key={d} value={d}>{d}</option>)}
                                         </select>
                                     </div>
@@ -230,29 +230,29 @@ const AdminResources = () => {
 
                                 {/* Resource List */}
                                 {loading ? (
-                                    <div className="text-gray-500 text-sm py-8 text-center">Loading resources...</div>
+                                    <div className="text-[var(--theme-text-muted)] text-sm py-8 text-center">Loading resources...</div>
                                 ) : resources.length === 0 ? (
-                                    <div className="text-center py-12 border border-dashed border-gray-700 rounded-2xl text-gray-600">
+                                    <div className="text-center py-12 border border-dashed border-[var(--theme-border-strong)] rounded-2xl text-gray-600">
                                         <p className="text-3xl mb-2">📋</p>
                                         <p>No resources yet — add the first one above</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-6">
-                                        <p className="text-sm text-gray-400">{resources.length} resources total</p>
+                                        <p className="text-sm text-[var(--theme-text-secondary)]">{resources.length} resources total</p>
                                         {Object.entries(sections).map(([sectionName, items]) => (
                                             <div key={sectionName}>
-                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                                                <p className="text-xs font-semibold text-[var(--theme-text-muted)] uppercase tracking-wider mb-2">
                                                     {sectionName} ({items.length})
                                                 </p>
                                                 <div className="space-y-1">
                                                     {items.map(r => (
-                                                        <div key={r._id} className="flex items-center gap-3 px-4 py-3 bg-gray-800/40 border border-gray-700/60 rounded-xl">
+                                                        <div key={r._id} className="flex items-center gap-3 px-4 py-3 bg-[var(--theme-surface-2)]/40 border border-[var(--theme-border-strong)]/60 rounded-xl">
                                                             <span className="text-lg">{PLATFORM_ICONS[r.platform] || '🔗'}</span>
                                                             <a href={r.url} target="_blank" rel="noopener noreferrer"
-                                                                className="flex-1 text-sm text-gray-200 hover:text-blue-300 truncate">
+                                                                className="flex-1 text-sm text-[var(--theme-text-primary)] hover:text-blue-300 truncate">
                                                                 {r.title}
                                                             </a>
-                                                            {r.topic && <span className="hidden sm:inline text-xs text-gray-500 bg-gray-700 px-2 py-0.5 rounded-full">{r.topic}</span>}
+                                                            {r.topic && <span className="hidden sm:inline text-xs text-[var(--theme-text-muted)] bg-gray-700 px-2 py-0.5 rounded-full">{r.topic}</span>}
                                                             <span className={`text-xs px-2 py-0.5 rounded-full border ${r.difficulty === 'Easy' ? 'text-green-400 border-green-500/30' : r.difficulty === 'Hard' ? 'text-red-400 border-red-500/30' : 'text-yellow-400 border-yellow-500/30'}`}>
                                                                 {r.difficulty}
                                                             </span>
@@ -260,10 +260,10 @@ const AdminResources = () => {
                                                             {deleteConfirm === r._id ? (
                                                                 <>
                                                                     <button onClick={() => handleDelete(r._id)} className="text-xs text-red-400 cursor-pointer">Confirm</button>
-                                                                    <button onClick={() => setDeleteConfirm(null)} className="text-xs text-gray-500 cursor-pointer">Cancel</button>
+                                                                    <button onClick={() => setDeleteConfirm(null)} className="text-xs text-[var(--theme-text-muted)] cursor-pointer">Cancel</button>
                                                                 </>
                                                             ) : (
-                                                                <button onClick={() => setDeleteConfirm(r._id)} className="text-xs text-gray-500 hover:text-red-400 cursor-pointer">Delete</button>
+                                                                <button onClick={() => setDeleteConfirm(r._id)} className="text-xs text-[var(--theme-text-muted)] hover:text-red-400 cursor-pointer">Delete</button>
                                                             )}
                                                         </div>
                                                     ))}

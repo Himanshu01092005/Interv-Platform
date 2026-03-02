@@ -17,7 +17,7 @@ const AdminRoute = ({ children }) => {
     if (loading) {
         return (
             <div className="min-h-screen flex items-center justify-center">
-                <p className="text-gray-400">Loading...</p>
+                <p className="text-[var(--theme-text-secondary)]">Loading...</p>
             </div>
         );
     }

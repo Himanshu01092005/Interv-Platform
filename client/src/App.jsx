@@ -15,6 +15,7 @@ import InterviewHistory from './pages/InterviewHistory';
 import AdminResources from './pages/AdminResources';
 import AdminInviteCodes from './pages/AdminInviteCodes';
 import AdminRoundManager from './pages/AdminRoundManager';
+import ComingSoon from './pages/ComingSoon';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
@@ -24,6 +25,7 @@ function App() {
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/coming-soon" element={<ComingSoon />} />
             {/* OAuth callback — public, reads token from URL and logs in */}
             <Route path="/auth/callback" element={<OAuthCallback />} />
 

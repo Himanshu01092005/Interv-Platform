@@ -1,13 +1,30 @@
 import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 
 const AI_ENGINE_URL = `${import.meta.env.VITE_AI_URL}`;
 
 const InterviewRoom = ({ round }) => {
     const { token, user, refreshUser } = useAuth();
     const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
+    const navigate = useNavigate();
+
+    // Check if AI is enabled globally
+    useEffect(() => {
+        const checkAIStatus = async () => {
+            try {
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/settings/public`);
+                if (res.data.ai_enabled === false) {
+                    navigate('/coming-soon');
+                }
+            } catch (err) {
+                console.error('Failed to check AI status:', err);
+            }
+        };
+        checkAIStatus();
+    }, [navigate]);
+
     // Read quick interview config from URL params (set by QuickInterview setup page)
     const [searchParams] = useSearchParams();
     const quickConfig = {
@@ -315,15 +332,15 @@ const InterviewRoom = ({ round }) => {
     // ===== RESULTS SCREEN =====
     if (interviewEnded && evaluation) {
         return (
-            <div className="flex flex-col h-[calc(100vh-160px)] bg-gray-900 rounded-2xl overflow-hidden shadow-2xl">
+            <div className="flex flex-col h-[calc(100vh-160px)] bg-[var(--theme-surface)] rounded-2xl overflow-hidden shadow-2xl">
 
                 {/* Top Bar */}
-                <div className="flex items-center justify-between px-6 py-3 bg-gray-800 border-b border-gray-700">
+                <div className="flex items-center justify-between px-6 py-3 bg-[var(--theme-surface-2)] border-b border-[var(--theme-border-strong)]">
                     <div className="flex items-center gap-3">
                         <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                        <span className="text-sm text-gray-300 font-mono">Interview Complete — Results</span>
+                        <span className="text-sm text-[var(--theme-text-secondary)] font-mono">Interview Complete — Results</span>
                     </div>
-                    <span className="text-xs text-gray-500">Powered by Gemini + Edge TTS</span>
+                    <span className="text-xs text-[var(--theme-text-muted)]">Powered by Gemini + Edge TTS</span>
                 </div>
 
                 {/* Results Body */}
@@ -334,12 +351,12 @@ const InterviewRoom = ({ round }) => {
                         <div className={`inline-flex items-center justify-center w-28 h-28 rounded-full border-4 ${evaluation.scores.overall >= 7 ? 'border-green-500' : evaluation.scores.overall >= 5 ? 'border-yellow-500' : 'border-red-500'
                             }`}>
                             <span className="text-4xl font-bold text-white">{evaluation.scores.overall}</span>
-                            <span className="text-lg text-gray-400">/10</span>
+                            <span className="text-lg text-[var(--theme-text-secondary)]">/10</span>
                         </div>
                         <p className={`text-2xl font-bold mt-4 ${getVerdictColor(evaluation.verdict)}`}>
                             {evaluation.verdict}
                         </p>
-                        <p className="text-sm text-gray-400 mt-2 max-w-lg mx-auto">{evaluation.summary}</p>
+                        <p className="text-sm text-[var(--theme-text-secondary)] mt-2 max-w-lg mx-auto">{evaluation.summary}</p>
                     </div>
 
                     {/* Category Scores */}
@@ -351,7 +368,7 @@ const InterviewRoom = ({ round }) => {
                             { key: 'confidence', label: '💪 Confidence' },
                         ].map(({ key, label }) => (
                             <div key={key}>
-                                <div className="flex justify-between text-sm text-gray-300 mb-1">
+                                <div className="flex justify-between text-sm text-[var(--theme-text-secondary)] mb-1">
                                     <span>{label}</span>
                                     <span className="font-mono">{evaluation.scores[key]}/10</span>
                                 </div>
@@ -371,7 +388,7 @@ const InterviewRoom = ({ round }) => {
                             <h3 className="text-sm font-semibold text-green-400 mb-3">✅ Strengths</h3>
                             <ul className="space-y-2">
                                 {evaluation.strengths?.map((s, i) => (
-                                    <li key={i} className="text-sm text-gray-300 bg-green-500/10 border border-green-500/20 rounded-lg px-3 py-2">
+                                    <li key={i} className="text-sm text-[var(--theme-text-secondary)] bg-green-500/10 border border-green-500/20 rounded-lg px-3 py-2">
                                         {s}
                                     </li>
                                 ))}
@@ -381,7 +398,7 @@ const InterviewRoom = ({ round }) => {
                             <h3 className="text-sm font-semibold text-red-400 mb-3">⚠️ Areas to Improve</h3>
                             <ul className="space-y-2">
                                 {evaluation.weaknesses?.map((w, i) => (
-                                    <li key={i} className="text-sm text-gray-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                                    <li key={i} className="text-sm text-[var(--theme-text-secondary)] bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
                                         {w}
                                     </li>
                                 ))}
@@ -391,7 +408,7 @@ const InterviewRoom = ({ round }) => {
                 </div>
 
                 {/* Bottom Bar */}
-                <div className="flex items-center justify-center py-4 bg-gray-800 border-t border-gray-700">
+                <div className="flex items-center justify-center py-4 bg-[var(--theme-surface-2)] border-t border-[var(--theme-border-strong)]">
                     <button
                         onClick={() => window.history.back()}
                         className="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-500 transition-colors cursor-pointer"
@@ -405,15 +422,15 @@ const InterviewRoom = ({ round }) => {
 
     // ===== INTERVIEW SCREEN (normal) =====
     return (
-        <div className="flex flex-col h-[calc(100vh-160px)] bg-gray-900 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="flex flex-col h-[calc(100vh-160px)] bg-[var(--theme-surface)] rounded-2xl overflow-hidden shadow-2xl">
 
             {/* ===== Top Bar ===== */}
-            <div className="flex items-center justify-between px-6 py-3 bg-gray-800 border-b border-gray-700">
+            <div className="flex items-center justify-between px-6 py-3 bg-[var(--theme-surface-2)] border-b border-[var(--theme-border-strong)]">
                 <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
-                    <span className="text-sm text-gray-300 font-mono">AI Interview — Live</span>
+                    <span className="text-sm text-[var(--theme-text-secondary)] font-mono">AI Interview — Live</span>
                 </div>
-                <span className="text-xs text-gray-500">Powered by Gemini + Edge TTS</span>
+                <span className="text-xs text-[var(--theme-text-muted)]">Powered by Gemini + Edge TTS</span>
             </div>
 
             {/* ===== Main Area ===== */}
@@ -422,13 +439,13 @@ const InterviewRoom = ({ round }) => {
                 {/* Animated Waveform / Avatar */}
                 <div className="relative flex items-center justify-center mb-8">
                     <div className={`absolute w-40 h-40 rounded-full border-2 ${isSpeaking ? 'border-green-500/30 animate-ping'
-                        : isListening ? 'border-blue-500/30 animate-ping' : 'border-gray-600/30'
+                        : isListening ? 'border-blue-500/30 animate-ping' : 'border-[var(--theme-border)]/30'
                         }`}></div>
                     <div className={`absolute w-32 h-32 rounded-full border-2 ${isSpeaking ? 'border-green-400/40 animate-pulse'
-                        : isListening ? 'border-blue-400/40 animate-pulse' : 'border-gray-600/20'
+                        : isListening ? 'border-blue-400/40 animate-pulse' : 'border-[var(--theme-border)]/20'
                         }`}></div>
                     <div className={`absolute w-24 h-24 rounded-full border-2 ${isSpeaking ? 'border-green-300/50 animate-pulse'
-                        : isListening ? 'border-blue-300/50 animate-pulse' : 'border-gray-600/10'
+                        : isListening ? 'border-blue-300/50 animate-pulse' : 'border-[var(--theme-border)]/10'
                         }`}></div>
 
                     <div className={`w-20 h-20 rounded-full flex items-center justify-center text-3xl z-10 transition-all duration-300 ${isSpeaking ? 'bg-green-500 shadow-lg shadow-green-500/50 scale-110'
@@ -445,23 +462,23 @@ const InterviewRoom = ({ round }) => {
                     : isListening ? 'text-blue-400'
                         : isThinking ? 'text-yellow-400'
                             : isEvaluating ? 'text-purple-400'
-                                : 'text-gray-500'
+                                : 'text-[var(--theme-text-muted)]'
                     }`}>
                     {getStatusText()}
                 </p>
 
                 {/* Live Transcript */}
                 {transcript && (
-                    <div className="bg-gray-800/80 backdrop-blur rounded-xl px-6 py-3 max-w-lg mx-4 border border-blue-500/20">
+                    <div className="bg-[var(--theme-surface-2)]/80 backdrop-blur rounded-xl px-6 py-3 max-w-lg mx-4 border border-blue-500/20">
                         <p className="text-xs text-blue-400 mb-1 font-medium">🎤 Hearing you...</p>
-                        <p className="text-gray-300 text-sm text-center">{transcript}</p>
+                        <p className="text-[var(--theme-text-secondary)] text-sm text-center">{transcript}</p>
                         <p className="text-xs text-gray-600 mt-1 text-center">Pause 3.5s to send automatically</p>
                     </div>
                 )}
             </div>
 
             {/* ===== Chat History (scrollable) ===== */}
-            <div className="h-48 border-t border-gray-700 overflow-y-auto px-6 py-4 space-y-3 bg-gray-800/50">
+            <div className="h-48 border-t border-[var(--theme-border-strong)] overflow-y-auto px-6 py-4 space-y-3 bg-[var(--theme-surface-2)]/50">
                 {chatHistory.map((msg, i) => (
                     <div
                         key={i}
@@ -469,9 +486,9 @@ const InterviewRoom = ({ round }) => {
                     >
                         <div className={`max-w-[70%] px-4 py-2 rounded-2xl text-sm ${msg.role === 'user'
                             ? 'bg-blue-600 text-white rounded-br-sm'
-                            : 'bg-gray-700 text-gray-200 rounded-bl-sm'
+                            : 'bg-gray-700 text-[var(--theme-text-primary)] rounded-bl-sm'
                             }`}>
-                            {msg.role === 'ai' && <span className="text-xs text-gray-400 block mb-1">🤖 AI Interviewer</span>}
+                            {msg.role === 'ai' && <span className="text-xs text-[var(--theme-text-secondary)] block mb-1">🤖 AI Interviewer</span>}
                             {msg.text}
                         </div>
                     </div>
@@ -480,7 +497,7 @@ const InterviewRoom = ({ round }) => {
             </div>
 
             {/* ===== Bottom Controls ===== */}
-            <div className="flex items-center justify-center gap-4 py-4 bg-gray-800 border-t border-gray-700">
+            <div className="flex items-center justify-center gap-4 py-4 bg-[var(--theme-surface-2)] border-t border-[var(--theme-border-strong)]">
                 <button
                     onClick={toggleMic}
                     disabled={isThinking || isSpeaking || isEvaluating}

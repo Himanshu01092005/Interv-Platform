@@ -8,7 +8,7 @@ const ProtectedRoute = ({ children }) => {
     if (loading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                <p className="text-gray-400">Loading...</p>
+                <p className="text-[var(--theme-text-secondary)]">Loading...</p>
             </div>
         );
     }

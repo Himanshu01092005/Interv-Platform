@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
+import { useAuth } from '../context/AuthContext';
 
 // ===== Configuration options =====
 const ROLES = [
@@ -34,14 +36,32 @@ const DURATIONS = [
 
 const QuickInterview = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     const [role, setRole] = useState('');
     const [level, setLevel] = useState('');
     const [difficulty, setDifficulty] = useState('medium');
     const [duration, setDuration] = useState('15');
     const [useResume, setUseResume] = useState(true);
+    const [aiEnabled, setAiEnabled] = useState(true);
 
-    const canStart = role && level && difficulty;
+    useEffect(() => {
+        const checkAIStatus = async () => {
+            try {
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/settings/public`);
+                if (res.data.ai_enabled === false) {
+                    navigate('/coming-soon');
+                }
+                setAiEnabled(res.data.ai_enabled !== false);
+            } catch (err) {
+                console.error('Failed to check AI status:', err);
+            }
+        };
+        checkAIStatus();
+    }, [navigate]);
+
+    const hasCredits = user?.credits > 0;
+    const canStart = role && level && difficulty && hasCredits;
 
     const handleStart = () => {
         // Encode the config as URL search params so InterviewRoom can read it
@@ -56,21 +76,21 @@ const QuickInterview = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-950 text-white px-4 py-10">
+        <div className="min-h-screen bg-[var(--theme-bg)] text-white px-4 py-10">
             <div className="max-w-[1200px] mx-auto">
 
                 {/* Header */}
                 <div className="mb-10">
-                    <Link to="/" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+                    <Link to="/" className="text-sm text-[var(--theme-text-muted)] hover:text-[var(--theme-text-secondary)] transition-colors">
                         ← Back to Home
                     </Link>
                     <h1 className="text-3xl font-bold mt-4">🎯 Quick Interview</h1>
-                    <p className="text-gray-400 mt-1">Configure your interview and jump straight in</p>
+                    <p className="text-[var(--theme-text-secondary)] mt-1">Configure your interview and jump straight in</p>
                 </div>
 
                 {/* ===== Step 1: Role ===== */}
                 <section className="mb-10">
-                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+                    <h2 className="text-sm font-semibold text-[var(--theme-text-secondary)] uppercase tracking-wider mb-4">
                         1. Choose your role
                     </h2>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -80,12 +100,12 @@ const QuickInterview = () => {
                                 onClick={() => setRole(r.id)}
                                 className={`flex flex-col items-start p-4 rounded-xl border text-left transition-all cursor-pointer ${role === r.id
                                     ? 'border-blue-500 bg-blue-500/10'
-                                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-500'
+                                    : 'border-[var(--theme-border-strong)] bg-[var(--theme-surface-2)]/50 hover:border-gray-500'
                                     }`}
                             >
                                 <span className="text-2xl mb-2">{r.icon}</span>
                                 <span className="font-semibold text-sm">{r.label}</span>
-                                <span className="text-xs text-gray-500 mt-0.5">{r.desc}</span>
+                                <span className="text-xs text-[var(--theme-text-muted)] mt-0.5">{r.desc}</span>
                             </button>
                         ))}
                     </div>
@@ -93,7 +113,7 @@ const QuickInterview = () => {
 
                 {/* ===== Step 2: Experience Level ===== */}
                 <section className="mb-10">
-                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+                    <h2 className="text-sm font-semibold text-[var(--theme-text-secondary)] uppercase tracking-wider mb-4">
                         2. Your experience level
                     </h2>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -103,12 +123,12 @@ const QuickInterview = () => {
                                 onClick={() => setLevel(l.id)}
                                 className={`flex flex-col items-start p-4 rounded-xl border text-left transition-all cursor-pointer ${level === l.id
                                     ? 'border-purple-500 bg-purple-500/10'
-                                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-500'
+                                    : 'border-[var(--theme-border-strong)] bg-[var(--theme-surface-2)]/50 hover:border-gray-500'
                                     }`}
                             >
                                 <span className="text-2xl mb-2">{l.icon}</span>
                                 <span className="font-semibold text-sm">{l.label}</span>
-                                <span className="text-xs text-gray-500 mt-0.5">{l.desc}</span>
+                                <span className="text-xs text-[var(--theme-text-muted)] mt-0.5">{l.desc}</span>
                             </button>
                         ))}
                     </div>
@@ -116,7 +136,7 @@ const QuickInterview = () => {
 
                 {/* ===== Step 3: Difficulty ===== */}
                 <section className="mb-10">
-                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+                    <h2 className="text-sm font-semibold text-[var(--theme-text-secondary)] uppercase tracking-wider mb-4">
                         3. Difficulty
                     </h2>
                     <div className="flex gap-3">
@@ -124,7 +144,7 @@ const QuickInterview = () => {
                             <button
                                 key={d.id}
                                 onClick={() => setDifficulty(d.id)}
-                                className={`flex-1 p-4 rounded-xl border text-left transition-all cursor-pointer ${difficulty === d.id ? d.color : 'border-gray-700 bg-gray-800/50 hover:border-gray-500 text-gray-400'
+                                className={`flex-1 p-4 rounded-xl border text-left transition-all cursor-pointer ${difficulty === d.id ? d.color : 'border-[var(--theme-border-strong)] bg-[var(--theme-surface-2)]/50 hover:border-gray-500 text-[var(--theme-text-secondary)]'
                                     }`}
                             >
                                 <p className="font-bold">{d.label}</p>
@@ -136,7 +156,7 @@ const QuickInterview = () => {
 
                 {/* ===== Step 4: Duration ===== */}
                 <section className="mb-10">
-                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+                    <h2 className="text-sm font-semibold text-[var(--theme-text-secondary)] uppercase tracking-wider mb-4">
                         4. Duration
                     </h2>
                     <div className="flex gap-3">
@@ -146,7 +166,7 @@ const QuickInterview = () => {
                                 onClick={() => setDuration(d.id)}
                                 className={`px-6 py-3 rounded-xl border font-semibold text-sm transition-all cursor-pointer ${duration === d.id
                                     ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-                                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-500 text-gray-400'
+                                    : 'border-[var(--theme-border-strong)] bg-[var(--theme-surface-2)]/50 hover:border-gray-500 text-[var(--theme-text-secondary)]'
                                     }`}
                             >
                                 ⏱️ {d.label}
@@ -158,7 +178,7 @@ const QuickInterview = () => {
 
                 {/* ===== Step 5: Resume toggle ===== */}
                 <section className="mb-10">
-                    <label className="flex items-center gap-3 cursor-pointer p-4 rounded-xl border border-gray-700 bg-gray-800/50 hover:border-gray-500 transition-all w-fit">
+                    <label className="flex items-center gap-3 cursor-pointer p-4 rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-surface-2)]/50 hover:border-gray-500 transition-all w-fit">
                         <input
                             type="checkbox"
                             checked={useResume}
@@ -167,31 +187,44 @@ const QuickInterview = () => {
                         />
                         <div>
                             <p className="font-medium text-sm">Use my resume for personalized questions</p>
-                            <p className="text-xs text-gray-500 mt-0.5">AI will ask about YOUR actual projects & skills</p>
+                            <p className="text-xs text-[var(--theme-text-muted)] mt-0.5">AI will ask about YOUR actual projects & skills</p>
                         </div>
                     </label>
                 </section>
 
                 {/* ===== Start Button ===== */}
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={handleStart}
-                        disabled={!canStart}
-                        className={`px-8 py-4 rounded-2xl font-bold text-lg transition-all cursor-pointer ${canStart
-                            ? 'bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 scale-100 hover:scale-105'
-                            : 'bg-gray-800 text-gray-600 cursor-not-allowed'
-                            }`}
-                    >
-                        🚀 Start Interview
-                    </button>
-                    {!canStart && (
-                        <p className="text-sm text-gray-500">Pick a role and level to continue</p>
+                <div className="flex flex-col items-start gap-4">
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={handleStart}
+                            disabled={!canStart}
+                            className={`px-8 py-4 rounded-2xl font-bold text-lg transition-all cursor-pointer ${canStart
+                                ? 'bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 scale-100 hover:scale-105'
+                                : 'bg-[var(--theme-surface-2)] text-gray-600 cursor-not-allowed'
+                                }`}
+                        >
+                            🚀 Start Interview
+                        </button>
+                        {(!role || !level) && (
+                            <p className="text-sm text-[var(--theme-text-muted)]">Pick a role and level to continue</p>
+                        )}
+                    </div>
+
+                    {!hasCredits && (
+                        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm max-w-xl">
+                            <strong className="font-semibold block mb-1">Out of Credits</strong>
+                            You have 0 interview credits remaining. Please go back to your Dashboard to recharge your account before starting a new interview.
+                            <br />
+                            <Link to="/dashboard" className="inline-block mt-2 underline hover:text-red-300">
+                                Go to Dashboard →
+                            </Link>
+                        </div>
                     )}
                 </div>
 
                 {/* Config summary */}
                 {canStart && (
-                    <div className="mt-6 p-4 rounded-xl bg-gray-800/50 border border-gray-700 text-sm text-gray-400">
+                    <div className="mt-6 p-4 rounded-xl bg-[var(--theme-surface-2)]/50 border border-[var(--theme-border-strong)] text-sm text-[var(--theme-text-secondary)]">
                         <span className="text-white font-medium">Your interview: </span>
                         {ROLES.find(r => r.id === role)?.label} ·{' '}
                         {LEVELS.find(l => l.id === level)?.label} ·{' '}

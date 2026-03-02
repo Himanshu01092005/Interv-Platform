@@ -41,7 +41,7 @@ const AptitudeRound = ({ round }) => {
             {/* Quiz Header */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6">
                 <h2 className="text-xl font-bold text-gray-800">Aptitude Test</h2>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-[var(--theme-text-muted)] mt-1">
                     {questions.length} Questions • Pass mark: {passingScore}/{questions.length} (60%)
                 </p>
             </div>
@@ -84,7 +84,7 @@ const AptitudeRound = ({ round }) => {
                                                     ? 'border-green-400 bg-green-100 text-green-800'
                                                     : isSelected
                                                         ? 'border-red-400 bg-red-100 text-red-800'
-                                                        : 'border-gray-200 text-gray-500'
+                                                        : 'border-gray-200 text-[var(--theme-text-muted)]'
                                                 : isSelected
                                                     ? 'border-blue-400 bg-blue-50 text-blue-800'
                                                     : 'border-gray-200 hover:bg-gray-50 text-gray-700'

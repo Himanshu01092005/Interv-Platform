@@ -12,6 +12,29 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [loading, setLoading] = useState(true);
+    const [aiEnabled, setAiEnabled] = useState(true);
+    const [isLight, setIsLight] = useState(false);
+
+    // Initialize Theme
+    useEffect(() => {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            setIsLight(true);
+            document.documentElement.classList.add('light');
+        }
+    }, []);
+
+    const toggleTheme = () => {
+        if (isLight) {
+            document.documentElement.classList.remove('light');
+            localStorage.setItem('theme', 'dark');
+            setIsLight(false);
+        } else {
+            document.documentElement.classList.add('light');
+            localStorage.setItem('theme', 'light');
+            setIsLight(true);
+        }
+    };
 
     // On app load: if there's a token in localStorage, fetch the user
     useEffect(() => {
@@ -69,6 +92,9 @@ export const AuthProvider = ({ children }) => {
                 token,
                 isAuthenticated: !!user,
                 loading,
+                aiEnabled,
+                isLight,
+                toggleTheme,
                 login,
                 logout,
                 refreshUser,

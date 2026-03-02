@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import Logo from '../assets/Logo.png';
-
+import { Bell, Copy, CheckCircle } from 'lucide-react';
 
 const Dashboard = () => {
     const { user, token, logout, refreshUser } = useAuth();
@@ -69,7 +68,7 @@ const Dashboard = () => {
                     name: user?.name || '',
                     email: user?.email || '',
                 },
-                theme: { color: '#3B82F6' },
+                theme: { color: '#6366f1' },
                 modal: { ondismiss: () => setPayingRecharge(false) },
             };
 
@@ -84,19 +83,34 @@ const Dashboard = () => {
 
     // Format date nicely
     const formatDate = (dateStr) => {
-        return new Date(dateStr).toLocaleDateString('en-IN', {
-            day: 'numeric', month: 'short', year: 'numeric',
-            hour: '2-digit', minute: '2-digit',
+        return new Date(dateStr).toLocaleDateString('en-US', {
+            month: 'short', day: 'numeric', year: 'numeric'
         });
     };
 
-    // Verdict color
-    const verdictColor = (verdict) => {
-        if (!verdict) return 'text-gray-500';
+    const formatTime = (dateStr) => {
+        return new Date(dateStr).toLocaleTimeString('en-US', {
+            hour: 'numeric', minute: '2-digit'
+        });
+    }
+
+    // Verdict styling helpers for the History list
+    const getVerdictBadge = (verdict) => {
+        if (!verdict) return { text: 'Pending', classes: 'bg-gray-500/10 text-[var(--theme-text-secondary)] border-gray-500/20' };
+
         const v = verdict.toLowerCase();
-        if (v.includes('strong hire') || v.includes('hire')) return 'text-green-600';
-        if (v.includes('lean') || v.includes('maybe')) return 'text-yellow-600';
-        return 'text-red-600';
+        if (v.includes('strong hire')) return { text: 'Strong Hire', classes: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' };
+        if (v.includes('hire') && !v.includes('lean') && !v.includes('no')) return { text: 'Hire', classes: 'bg-blue-500/10 text-blue-400 border-blue-500/20' };
+        if (v.includes('lean') || v.includes('maybe')) return { text: 'Lean Hire', classes: 'bg-amber-500/10 text-amber-400 border-amber-500/20' };
+        return { text: 'No Hire', classes: 'bg-red-500/10 text-red-400 border-red-500/20' };
+    };
+
+    // Score Color based on the 0-10 scale
+    const getScoreColor = (score) => {
+        if (score >= 8) return 'bg-emerald-500';
+        if (score >= 6) return 'bg-indigo-500';
+        if (score >= 4) return 'bg-amber-500';
+        return 'bg-red-500';
     };
 
     // ===== Resume Upload =====
@@ -107,9 +121,8 @@ const Dashboard = () => {
         setUploadingResume(true);
         setResumeStatus('');
 
-        // FormData is how you send files over HTTP (not regular JSON)
         const formData = new FormData();
-        formData.append('resume', file);   // 'resume' must match upload.single('resume') in Node
+        formData.append('resume', file);
 
         try {
             const res = await axios.post(
@@ -118,13 +131,13 @@ const Dashboard = () => {
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
-                        'Content-Type': 'multipart/form-data',  // required for file uploads
+                        'Content-Type': 'multipart/form-data',
                     },
                 }
             );
-            // Update profile with new resume_url
             setProfile((prev) => ({ ...prev, resume_url: res.data.resume_url }));
             setResumeStatus('success');
+            setTimeout(() => setResumeStatus(''), 3000); // clear success msg after 3s
             await refreshUser();
         } catch (err) {
             console.error('Resume upload failed:', err);
@@ -136,20 +149,10 @@ const Dashboard = () => {
 
     if (!profile) {
         return (
-            <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
-                <nav className="sticky top-0 z-40 border-b border-white/[0.06] px-6 h-16 flex items-center gap-4"
-                    style={{ background: 'rgba(8,8,15,0.85)', backdropFilter: 'blur(20px)' }}>
-                    <div className="skeleton h-7 w-24 rounded-lg" />
-                    <div className="flex-1" />
-                    <div className="skeleton h-4 w-20 rounded-lg" />
-                </nav>
-                <div className="max-w-[1200px] mx-auto px-6 py-10 space-y-5">
-                    <div className="skeleton h-16 rounded-2xl" />
-                    <div className="grid grid-cols-3 gap-4">
-                        {[1, 2, 3].map(i => <div key={i} className="skeleton h-28 rounded-2xl" />)}
-                    </div>
-                    <div className="skeleton h-32 rounded-2xl" />
-                    {[1, 2, 3].map(i => <div key={i} className="skeleton h-16 rounded-2xl" />)}
+            <div className="min-h-screen bg-[var(--theme-bg)] flex items-center justify-center">
+                <div className="animate-pulse flex flex-col items-center gap-4">
+                    <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-[var(--theme-text-muted)] font-medium">Loading Dashboard...</p>
                 </div>
             </div>
         );
@@ -157,245 +160,326 @@ const Dashboard = () => {
 
     const history = profile.interview_history || [];
 
-    const verdictGlow = (verdict) => {
-        if (!verdict) return '';
-        const v = verdict.toLowerCase();
-        if (v.includes('hire')) return 'text-green-400';
-        if (v.includes('lean') || v.includes('maybe')) return 'text-yellow-400';
-        return 'text-red-400';
-    };
+    // Calculate Average Score
+    const avgScore = history.length > 0
+        ? (history.reduce((s, r) => s + (r.scores?.overall || 0), 0) / history.length).toFixed(1)
+        : '—';
+
+    // Find highest score interview for the "Latest Insights" card
+    let bestResult = null;
+    if (history.length > 0) {
+        bestResult = [...history].sort((a, b) => (b.scores?.overall || 0) - (a.scores?.overall || 0))[0];
+    }
 
     return (
-        <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
-
-            {/* ─── Nav ─── */}
-            <nav className="sticky top-0 z-40 border-b border-white/[0.06]"
-                style={{ background: 'rgba(8,8,15,0.85)', backdropFilter: 'blur(20px)' }}>
-                <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center gap-4">
-                    <Link to="/"><img src={Logo} alt="Interv" className="h-7 object-contain" /></Link>
-                    <span className="text-white/20 text-lg">/</span>
-                    <span className="text-gray-400 text-sm font-medium">Dashboard</span>
-                    <div className="flex-1" />
-                    <Link to="/history"
-                        className="text-xs text-gray-400 hover:text-white px-3 py-2 rounded-lg hover:bg-white/[0.06] transition-all font-medium">
-                        📈 History
-                    </Link>
-                    <button onClick={logout}
-                        className="text-xs text-red-400 hover:text-red-300 px-3 py-2 rounded-lg hover:bg-red-500/10 transition-all cursor-pointer font-medium">
-                        Logout
-                    </button>
-                </div>
-            </nav>
-
-            <div className="max-w-[1200px] mx-auto px-6 py-8">
-                {/* Back */}
-                <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-white transition-colors mb-6 group">
-                    <span className="group-hover:-translate-x-0.5 transition-transform">←</span> Back to Home
-                </Link>
-
-                {/* ─── Welcome ─── */}
-                <div className="mb-8 animate-fade-in-up">
-                    <p className="text-sm text-indigo-400 font-medium mb-1">Your Profile</p>
-                    <h1 className="text-3xl font-bold text-white">
-                        {profile.name} <span className="text-2xl">👋</span>
-                    </h1>
-                    <p className="text-gray-500 text-sm mt-1">{profile.college || 'YMCA'} · {profile.email}</p>
-                </div>
-
-                {/* ─── Stats ─── */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 animate-fade-in-up" style={{ animationDelay: '80ms' }}>
-                    {/* Credits wallet */}
-                    <div className="gradient-brand rounded-2xl p-5 text-white relative overflow-hidden col-span-1"
-                        style={{ boxShadow: '0 8px 32px rgba(99,102,241,0.35)' }}>
-                        <div className="absolute inset-0 opacity-20"
-                            style={{ background: 'radial-gradient(circle at 80% 20%, rgba(255,255,255,0.3) 0%, transparent 60%)' }} />
-                        <p className="text-indigo-200 text-xs font-semibold uppercase tracking-wide mb-1 relative">AI Credits</p>
-                        <p className="text-5xl font-black mb-4 relative">{profile.credits || 0}</p>
-                        <button onClick={handleRecharge} disabled={payingRecharge}
-                            className="relative bg-white/20 hover:bg-white/30 text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 backdrop-blur-sm">
-                            {payingRecharge ? 'Processing...' : '💳 Recharge — ₹1'}
+        <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-text-primary)] font-sans selection:bg-indigo-500/30">
+            {/* BEGIN: MainHeader */}
+            <header className="sticky top-0 z-40 w-full glass border-b border-[var(--theme-border)]">
+                <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                    <div className="flex items-center gap-8">
+                        <Link to="/" className="text-xl font-bold tracking-tighter bg-gradient-to-r from-[var(--theme-text-primary)] to-[var(--theme-text-secondary)] bg-clip-text text-transparent">
+                            INTERV
+                        </Link>
+                        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--theme-text-secondary)]">
+                            <Link to="/" className="hover:text-[var(--theme-text-primary)] transition-colors">Explore</Link>
+                            <Link to="/dashboard" className="text-[var(--theme-text-primary)]">Dashboard</Link>
+                            <Link to="/history" className="hover:text-[var(--theme-text-primary)] transition-colors">History</Link>
+                        </nav>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <button className="p-2 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">
+                            <Bell size={20} />
+                        </button>
+                        <button onClick={logout} className="px-4 py-1.5 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)]/50 text-sm font-medium hover:bg-[var(--theme-surface-2)] transition-all cursor-pointer">
+                            Logout
                         </button>
                     </div>
+                </div>
+            </header>
+            {/* END: MainHeader */}
 
-                    {/* Interviews done */}
-                    <div className="glass border border-white/[0.08] rounded-2xl p-5">
-                        <p className="text-gray-500 text-xs font-semibold uppercase tracking-wide mb-2">Interviews Done</p>
-                        <p className="text-4xl font-black text-white">{history.length}</p>
-                        <p className="text-gray-600 text-xs mt-1">{history.length === 0 ? 'None yet' : 'AI sessions'}</p>
+            <main className="max-w-7xl mx-auto px-4 py-8">
+                {/* BEGIN: UserWelcome */}
+                <section className="mb-10 animate-fade-in-up">
+                    <h1 className="text-3xl font-bold tracking-tight mb-1">Welcome back, {profile.name.split(' ')[0]}</h1>
+                    <p className="text-[var(--theme-text-secondary)] text-sm">{profile.college || 'YMCA'} <span className="mx-2 text-gray-700">|</span> {profile.email}</p>
+                </section>
+                {/* END: UserWelcome */}
+
+                {/* BEGIN: AnalyticsRow */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 animate-fade-in-up" style={{ animationDelay: '80ms' }}>
+                    {/* Wallet Widget */}
+                    <div className="glass p-6 rounded-2xl glow-indigo border border-indigo-500/20 relative overflow-hidden group">
+                        <div className="absolute -right-4 -top-4 w-24 h-24 bg-indigo-600/10 blur-3xl rounded-full transition-all group-hover:bg-indigo-600/20"></div>
+                        <div className="flex items-center justify-between mb-4">
+                            <span className="text-[var(--theme-text-secondary)] text-sm font-medium">Wallet Balance</span>
+                            <svg className="text-indigo-400" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><rect height="14" rx="2" width="20" x="2" y="5"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>
+                        </div>
+                        <div className="flex items-end justify-between relative z-10">
+                            <h2 className="text-3xl font-bold tracking-tight">{profile.credits || 0} <span className="text-lg font-medium text-[var(--theme-text-secondary)]">Credits</span></h2>
+                            <button onClick={handleRecharge} disabled={payingRecharge} className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2 rounded-lg font-semibold shadow-[0_0_15px_rgba(79,70,229,0.4)] transition-all cursor-pointer disabled:opacity-50">
+                                {payingRecharge ? 'Processing...' : 'Recharge ₹1'}
+                            </button>
+                        </div>
                     </div>
 
-                    {/* Avg score */}
-                    <div className="glass border border-white/[0.08] rounded-2xl p-5">
-                        <p className="text-gray-500 text-xs font-semibold uppercase tracking-wide mb-2">Avg Score</p>
-                        <p className="text-4xl font-black text-white">
-                            {history.length > 0
-                                ? (history.reduce((s, r) => s + (r.scores?.overall || 0), 0) / history.length).toFixed(1)
-                                : '—'}
-                            <span className="text-base text-gray-600 font-normal">/10</span>
-                        </p>
-                        <p className="text-gray-600 text-xs mt-1">{history.length > 0 ? 'across all sessions' : 'No sessions yet'}</p>
+                    {/* Interviews Done Widget */}
+                    <div className="glass p-6 rounded-2xl border border-[var(--theme-border)] group hover:border-[var(--theme-border-strong)] transition-colors">
+                        <div className="flex items-center justify-between mb-4">
+                            <span className="text-[var(--theme-text-secondary)] text-sm font-medium">Interviews Done</span>
+                            <svg className="text-[var(--theme-text-muted)]" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        </div>
+                        <h2 className="text-3xl font-bold tracking-tight">{history.length}</h2>
+                        <p className="text-xs text-[var(--theme-text-muted)] mt-2">Historical AI Sessions</p>
+                    </div>
+
+                    {/* Average Score Widget */}
+                    <div className="glass p-6 rounded-2xl border border-[var(--theme-border)] group hover:border-[var(--theme-border-strong)] transition-colors">
+                        <div className="flex items-center justify-between mb-4">
+                            <span className="text-[var(--theme-text-secondary)] text-sm font-medium">Average Score</span>
+                            <svg className="text-[var(--theme-text-muted)]" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                            <h2 className="text-3xl font-bold tracking-tight">{avgScore}</h2>
+                            <span className="text-[var(--theme-text-muted)] text-lg">/10</span>
+                        </div>
+                        <p className="text-xs text-[var(--theme-text-muted)] mt-2">Across all recorded sessions</p>
                     </div>
                 </div>
+                {/* END: AnalyticsRow */}
 
-                {/* ─── Resume ─── */}
-                <div className="glass border border-white/[0.08] rounded-2xl p-6 mb-8 animate-fade-in-up" style={{ animationDelay: '160ms' }}>
-                    <div className="flex items-center justify-between mb-4">
-                        <div>
-                            <h2 className="text-base font-bold text-white">📄 My Resume</h2>
-                            <p className="text-xs text-gray-500 mt-0.5">AI uses your resume to ask project-specific questions</p>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                    {/* BEGIN: PerformanceHistory */}
+                    <section className="lg:col-span-2 space-y-4 animate-fade-in-up" style={{ animationDelay: '160ms' }}>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold">Performance History</h3>
+                            <Link to="/history" className="text-sm text-indigo-400 hover:text-indigo-300">View All</Link>
                         </div>
-                        {profile.resume_url && (
-                            <a href={profile.resume_url} target="_blank" rel="noopener noreferrer"
-                                className="text-xs text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
-                                View current ↗
-                            </a>
-                        )}
-                    </div>
 
-                    <label className="flex flex-col items-center justify-center border-2 border-dashed border-white/[0.08] rounded-xl p-6 cursor-pointer hover:border-indigo-500/40 hover:bg-indigo-500/[0.04] transition-all">
-                        <input type="file" accept=".pdf" className="hidden" onChange={handleResumeUpload} disabled={uploadingResume} />
-                        {uploadingResume ? (
-                            <p className="text-indigo-400 font-medium text-sm">Uploading...</p>
-                        ) : resumeStatus === 'success' ? (
-                            <p className="text-green-400 font-medium text-sm">✅ Uploaded successfully!</p>
-                        ) : resumeStatus === 'error' ? (
-                            <p className="text-red-400 font-medium text-sm">❌ Upload failed — try again</p>
-                        ) : profile.resume_url ? (
-                            <p className="text-gray-500 text-sm">📎 Resume on file · click to replace</p>
-                        ) : (
-                            <>
-                                <p className="text-gray-400 font-medium text-sm">Click to upload PDF resume</p>
-                                <p className="text-gray-600 text-xs mt-1">Max 5 MB</p>
-                            </>
-                        )}
-                    </label>
-                </div>
-
-                {/* ─── History ─── */}
-                <div className="animate-fade-in-up" style={{ animationDelay: '220ms' }}>
-                    <h2 className="text-lg font-bold text-white mb-4">Performance History</h2>
-
-                    {history.length === 0 ? (
-                        <div className="glass border border-white/[0.07] rounded-2xl p-10 text-center">
-                            <p className="text-4xl mb-3">🎤</p>
-                            <p className="text-gray-400 font-medium">No interviews yet</p>
-                            <p className="text-gray-600 text-sm mt-1">Complete an AI interview to see your results</p>
-                            <Link to="/"
-                                className="inline-block mt-5 text-sm gradient-brand text-white px-5 py-2 rounded-xl font-semibold hover:opacity-90 transition-opacity"
-                                style={{ boxShadow: '0 4px 16px rgba(99,102,241,0.3)' }}>
-                                Browse Companies →
-                            </Link>
-                        </div>
-                    ) : (
-                        <div className="space-y-2.5">
-                            {history.map((result) => (
-                                <div key={result._id} onClick={() => setSelectedResult(result)}
-                                    className="glass border border-white/[0.07] rounded-2xl p-4 hover:border-white/[0.14] hover:bg-white/[0.04] transition-all cursor-pointer flex items-center justify-between group">
-                                    <div>
-                                        <p className="font-semibold text-white text-sm">
-                                            AI Interview — <span className="text-gray-400 font-normal">{result.session_id?.slice(0, 12) || 'Session'}</span>
-                                        </p>
-                                        <p className="text-xs text-gray-600 mt-0.5">{formatDate(result.created_at)}</p>
-                                    </div>
-                                    <div className="flex items-center gap-4">
-                                        <div className="text-right">
-                                            <p className="text-xl font-black text-white">
-                                                {result.scores?.overall || '—'}
-                                                <span className="text-xs text-gray-500 font-normal">/10</span>
-                                            </p>
-                                        </div>
-                                        <span className={`font-semibold text-xs ${verdictGlow(result.verdict)}`}>
-                                            {result.verdict || 'Pending'}
-                                        </span>
-                                        <span className="text-gray-600 group-hover:text-gray-300 transition-colors">→</span>
-                                    </div>
+                        {/* List Items */}
+                        <div className="space-y-3">
+                            {history.length === 0 ? (
+                                <div className="glass p-8 rounded-xl text-center border border-[var(--theme-border)]/50">
+                                    <p className="text-[var(--theme-text-secondary)] font-medium mb-2">No interviews yet</p>
+                                    <p className="text-sm text-[var(--theme-text-muted)] mb-6">Take a mock interview to see detailed insights here.</p>
+                                    <Link to="/" className="bg-white text-gray-950 hover:bg-gray-200 text-sm font-semibold px-6 py-2.5 rounded-lg transition-colors">
+                                        Browse Roles
+                                    </Link>
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* ─── Scorecard Modal ─── */}
-            {selectedResult && (
-                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-                    onClick={() => setSelectedResult(null)}>
-                    <div className="glass-strong border border-white/[0.12] rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 animate-fade-in"
-                        style={{ boxShadow: '0 0 0 1px rgba(255,255,255,0.08), 0 32px 64px rgba(0,0,0,0.6)' }}
-                        onClick={(e) => e.stopPropagation()}>
-
-                        <div className="flex items-center justify-between mb-6">
-                            <h2 className="text-lg font-bold text-white">Interview Scorecard</h2>
-                            <button onClick={() => setSelectedResult(null)}
-                                className="text-gray-500 hover:text-white text-2xl leading-none cursor-pointer transition-colors">×</button>
-                        </div>
-
-                        {/* Verdict */}
-                        <div className={`text-center py-3 rounded-xl mb-6 ${selectedResult.verdict?.toLowerCase().includes('hire')
-                            ? 'bg-green-500/10 border border-green-500/20'
-                            : 'bg-red-500/10 border border-red-500/20'}`}>
-                            <p className={`text-xl font-bold ${verdictGlow(selectedResult.verdict)}`}>
-                                {selectedResult.verdict || 'No Verdict'}
-                            </p>
-                        </div>
-
-                        {/* Scores */}
-                        {selectedResult.scores && (
-                            <div className="mb-6">
-                                <p className="text-xs text-gray-500 uppercase font-semibold mb-3 tracking-wide">Scores</p>
-                                <div className="space-y-3">
-                                    {Object.entries(selectedResult.scores).map(([key, value]) => (
-                                        <div key={key} className="flex items-center gap-3">
-                                            <span className="text-sm text-gray-400 w-36 capitalize shrink-0">{key.replace(/_/g, ' ')}</span>
-                                            <div className="flex-1 bg-white/[0.06] rounded-full h-2">
-                                                <div className="gradient-brand h-2 rounded-full transition-all"
-                                                    style={{ width: `${(value / 10) * 100}%` }} />
+                            ) : (
+                                history.slice(0, 5).map((result) => {
+                                    const badge = getVerdictBadge(result.verdict);
+                                    return (
+                                        <div key={result._id} onClick={() => setSelectedResult(result)} className="glass p-4 rounded-xl flex flex-wrap items-center justify-between gap-4 border border-[var(--theme-border)]/50 hover:bg-[var(--theme-surface-2)]/30 transition-all cursor-pointer group">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-10 h-10 rounded-lg bg-[var(--theme-surface-2)] flex items-center justify-center text-[var(--theme-text-secondary)] group-hover:text-white transition-colors">
+                                                    <svg fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg"><rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-medium">{formatDate(result.created_at)} | {formatTime(result.created_at)}</p>
+                                                    <p className="text-xs text-[var(--theme-text-muted)] font-mono mt-0.5">ID: {result.session_id?.slice(0, 10)}</p>
+                                                </div>
                                             </div>
-                                            <span className="text-sm font-bold text-white w-10 text-right">{value}/10</span>
+                                            <div className="flex items-center gap-6">
+                                                <div className="text-right">
+                                                    <p className="text-sm font-semibold">{result.scores?.overall || '—'}/10</p>
+                                                    <p className="text-[10px] uppercase tracking-wider text-[var(--theme-text-muted)]">Score</p>
+                                                </div>
+                                                <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${badge.classes}`}>
+                                                    {badge.text}
+                                                </span>
+                                                <svg className="text-gray-600 group-hover:text-white group-hover:translate-x-1 transition-all" fill="none" height="16" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg>
+                                            </div>
                                         </div>
-                                    ))}
+                                    )
+                                })
+                            )}
+                        </div>
+                    </section>
+                    {/* END: PerformanceHistory */}
+
+                    <div className="space-y-8 animate-fade-in-up" style={{ animationDelay: '220ms' }}>
+                        {/* BEGIN: ResumeSection */}
+                        <section>
+                            <h3 className="text-lg font-semibold mb-4">Resume</h3>
+                            <div className="glass p-6 rounded-2xl border-dashed border-2 border-[var(--theme-border)] hover:border-indigo-500/50 transition-all group relative">
+                                <label className="absolute inset-0 w-full h-full cursor-pointer z-10 block">
+                                    <input type="file" accept=".pdf" className="hidden" onChange={handleResumeUpload} disabled={uploadingResume} />
+                                </label>
+
+                                <div className="flex flex-col items-center text-center">
+                                    <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                        <svg className="text-indigo-400" fill="none" height="24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                                    </div>
+
+                                    {uploadingResume ? (
+                                        <h4 className="font-medium text-sm mb-1 text-indigo-400 animate-pulse">Uploading Resume...</h4>
+                                    ) : resumeStatus === 'success' ? (
+                                        <h4 className="font-medium text-sm mb-1 text-emerald-400">Successfully Uploaded!</h4>
+                                    ) : (
+                                        <>
+                                            <h4 className="font-medium text-sm mb-1">{profile.resume_url ? 'Resume on file' : 'Upload Resume'}</h4>
+                                            <p className="text-xs text-[var(--theme-text-muted)] mb-4">{profile.resume_url ? 'Click anywhere to replace PDF' : 'Max PDF size 5MB'}</p>
+                                        </>
+                                    )}
+
+                                    {profile.resume_url && !uploadingResume && !resumeStatus && (
+                                        <div className="flex gap-2 relative z-20">
+                                            <a href={profile.resume_url} target="_blank" rel="noreferrer" className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[var(--theme-surface-2)] hover:bg-gray-700 transition-colors inline-block text-center cursor-pointer">
+                                                Preview
+                                            </a>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
-                        )}
+                        </section>
+                        {/* END: ResumeSection */}
 
-                        {/* Strengths */}
-                        {selectedResult.strengths?.length > 0 && (
-                            <div className="mb-4">
-                                <p className="text-xs text-gray-500 uppercase font-semibold mb-2 tracking-wide">✅ Strengths</p>
-                                <ul className="space-y-1.5">
-                                    {selectedResult.strengths.map((s, i) => (
-                                        <li key={i} className="text-sm text-gray-300 bg-green-500/[0.07] border border-green-500/15 px-3 py-2 rounded-lg">{s}</li>
-                                    ))}
-                                </ul>
+                        {/* BEGIN: IntegratedScorecard (Only show if we have a best result) */}
+                        {bestResult && (
+                            <section className="hidden xl:block">
+                                <h3 className="text-lg font-semibold mb-4">Latest Insights</h3>
+                                <div className="glass p-6 rounded-2xl border border-indigo-500/30 glow-indigo group cursor-pointer" onClick={() => setSelectedResult(bestResult)}>
+                                    <div className="flex items-center gap-2 mb-4">
+                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Top Result</span>
+                                    </div>
+                                    <h4 className="text-2xl font-bold mb-6 text-[var(--theme-text-primary)]">{bestResult.verdict || 'Reviewed'}</h4>
+
+                                    <div className="space-y-5">
+                                        {/* Show top 2 specific score categories if they exist */}
+                                        {bestResult.scores && ['technical_knowledge', 'communication'].map((key) => {
+                                            if (!bestResult.scores[key]) return null;
+                                            const val = bestResult.scores[key];
+                                            const percentage = (val / 10) * 100;
+                                            const colorClass = getScoreColor(val);
+                                            const label = key === 'technical_knowledge' ? 'Technical Knowledge' : 'Communication Skills';
+                                            return (
+                                                <div key={key}>
+                                                    <div className="flex justify-between text-xs mb-2">
+                                                        <span className="text-[var(--theme-text-secondary)] font-medium">{label}</span>
+                                                        <span className="text-indigo-400 font-mono">{val}/10</span>
+                                                    </div>
+                                                    <div className="h-1.5 w-full bg-[var(--theme-surface-2)] rounded-full overflow-hidden">
+                                                        <div className={`h-full ${colorClass} rounded-full shadow-[0_0_8px_rgba(99,102,241,0.6)]`} style={{ width: `${percentage}%` }}></div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+
+                                        {bestResult.summary && (
+                                            <div className="pt-4 border-t border-[var(--theme-border)]">
+                                                <p className="text-xs text-[var(--theme-text-secondary)] leading-relaxed italic line-clamp-3">
+                                                    "{bestResult.summary}"
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </section>
+                        )}
+                        {/* END: IntegratedScorecard */}
+                    </div>
+                </div>
+            </main>
+
+            {/* BEGIN: ScorecardModal */}
+            {selectedResult && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--theme-bg)]/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setSelectedResult(null)}>
+                    <div className="glass max-w-2xl w-full rounded-3xl overflow-hidden shadow-2xl border border-[var(--theme-border)] animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+
+                        {/* Modal Header */}
+                        <div className="p-8 border-b border-[var(--theme-border)] flex justify-between items-start bg-gradient-to-br from-indigo-500/5 to-transparent">
+                            <div>
+                                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-400 mb-2 block">Interview Result</span>
+                                <h2 className={`text-4xl font-extrabold ${getVerdictBadge(selectedResult.verdict).text === 'Strong Hire' || getVerdictBadge(selectedResult.verdict).text === 'Hire' ? 'text-emerald-400' : getVerdictBadge(selectedResult.verdict).text === 'Lean Hire' ? 'text-amber-400' : 'text-red-400'}`}>
+                                    {selectedResult.verdict || 'Pending Analysis'}
+                                </h2>
+                                <p className="text-[var(--theme-text-secondary)] text-sm mt-1 font-mono">Session ID: {selectedResult.session_id ? `#${selectedResult.session_id.slice(0, 10).toUpperCase()}` : 'N/A'} • {formatDate(selectedResult.created_at)}</p>
                             </div>
-                        )}
+                            <button className="p-2 rounded-full hover:bg-[var(--theme-surface-2)] transition-colors cursor-pointer" onClick={() => setSelectedResult(null)}>
+                                <svg className="text-[var(--theme-text-muted)]" fill="none" height="24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+                            </button>
+                        </div>
 
-                        {/* Weaknesses */}
-                        {selectedResult.weaknesses?.length > 0 && (
-                            <div className="mb-4">
-                                <p className="text-xs text-gray-500 uppercase font-semibold mb-2 tracking-wide">⚠️ Improve</p>
-                                <ul className="space-y-1.5">
-                                    {selectedResult.weaknesses.map((w, i) => (
-                                        <li key={i} className="text-sm text-gray-300 bg-red-500/[0.07] border border-red-500/15 px-3 py-2 rounded-lg">{w}</li>
-                                    ))}
-                                </ul>
+                        <div className="p-8 space-y-8 custom-scrollbar max-h-[65vh] overflow-y-auto">
+
+                            {/* Progress Bars */}
+                            {selectedResult.scores && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    {Object.entries(selectedResult.scores).map(([key, value]) => {
+                                        if (key === 'overall') return null; // skip overall score here
+                                        return (
+                                            <div key={key}>
+                                                <div className="flex justify-between text-xs font-semibold mb-3">
+                                                    <span className="text-[var(--theme-text-secondary)] uppercase tracking-widest">{key.replace('_', ' ')}</span>
+                                                    <span className="text-[var(--theme-text-primary)] font-mono">{value}/10</span>
+                                                </div>
+                                                <div className="h-2 w-full bg-[var(--theme-surface-2)] rounded-full overflow-hidden">
+                                                    <div className={`h-full ${getScoreColor(value)}`} style={{ width: `${(value / 10) * 100}%` }}></div>
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            )}
+
+                            {/* Tags Sections */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                {/* Strengths */}
+                                {selectedResult.strengths?.length > 0 && (
+                                    <div>
+                                        <h5 className="text-xs font-bold uppercase tracking-widest text-[var(--theme-text-muted)] mb-4 flex items-center gap-2">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                            Strengths
+                                        </h5>
+                                        <div className="flex flex-wrap gap-2">
+                                            {selectedResult.strengths.map((s, i) => (
+                                                <span key={i} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">{s}</span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Areas to Improve */}
+                                {selectedResult.weaknesses?.length > 0 && (
+                                    <div>
+                                        <h5 className="text-xs font-bold uppercase tracking-widest text-[var(--theme-text-muted)] mb-4 flex items-center gap-2">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                            Areas to Improve
+                                        </h5>
+                                        <div className="flex flex-wrap gap-2">
+                                            {selectedResult.weaknesses.map((w, i) => (
+                                                <span key={i} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">{w}</span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-                        )}
 
-                        {/* Summary */}
-                        {selectedResult.summary && (
-                            <div className="mb-4">
-                                <p className="text-xs text-gray-500 uppercase font-semibold mb-2 tracking-wide">📝 Summary</p>
-                                <p className="text-sm text-gray-400 bg-white/[0.04] border border-white/[0.07] px-4 py-3 rounded-xl leading-relaxed">
-                                    {selectedResult.summary}
-                                </p>
-                            </div>
-                        )}
+                            {/* Summary */}
+                            {selectedResult.summary && (
+                                <div className="bg-[var(--theme-surface)]/50 p-6 rounded-2xl border border-[var(--theme-border)]">
+                                    <h5 className="text-xs font-bold uppercase tracking-widest text-[var(--theme-text-muted)] mb-3">Expert Summary</h5>
+                                    <p className="text-sm text-[var(--theme-text-secondary)] leading-relaxed whitespace-pre-wrap">
+                                        {selectedResult.summary}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
 
-                        <p className="text-xs text-gray-600 text-center mt-4">{formatDate(selectedResult.created_at)}</p>
+                        {/* Modal Footer */}
+                        <div className="p-6 bg-[var(--theme-surface)]/30 border-t border-[var(--theme-border)] flex justify-end gap-3 rounded-b-3xl">
+                            {/* <button className="px-6 py-2.5 text-sm font-semibold text-[var(--theme-text-secondary)] hover:text-white transition-colors">Download Report</button> */}
+                            <button className="px-6 py-2.5 text-sm font-semibold bg-[var(--theme-text-primary)] text-[var(--theme-bg)] rounded-xl hover:opacity-80 transition-all cursor-pointer" onClick={() => setSelectedResult(null)}>
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
+            {/* END: ScorecardModal */}
+
         </div>
     );
 };

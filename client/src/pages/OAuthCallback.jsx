@@ -76,7 +76,7 @@ const OAuthCallback = () => {
     // ── Loading spinner for Case 1 ──
     if (!needsInvite) {
         return (
-            <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+            <div className="min-h-screen bg-[var(--theme-bg)] flex items-center justify-center">
                 <div className="text-center">
                     <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                     <p className="text-white font-medium">Signing you in with Google...</p>
@@ -87,18 +87,18 @@ const OAuthCallback = () => {
 
     // ── Invite code form for Case 2 (new Google user) ──
     return (
-        <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
-            <div className="bg-gray-900 border border-gray-700 rounded-2xl p-8 w-full max-w-sm text-white">
+        <div className="min-h-screen bg-[var(--theme-bg)] flex items-center justify-center p-4">
+            <div className="bg-[var(--theme-surface)] border border-[var(--theme-border-strong)] rounded-2xl p-8 w-full max-w-sm text-white">
                 {/* Google profile preview */}
                 <div className="text-center mb-6">
                     <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-green-500 flex items-center justify-center text-2xl mx-auto mb-3">
                         {googleName?.[0]?.toUpperCase() || 'G'}
                     </div>
                     <p className="font-semibold text-lg">{googleName}</p>
-                    <p className="text-gray-400 text-sm">{googleEmail}</p>
+                    <p className="text-[var(--theme-text-secondary)] text-sm">{googleEmail}</p>
                 </div>
 
-                <p className="text-center text-sm text-gray-400 mb-6">
+                <p className="text-center text-sm text-[var(--theme-text-secondary)] mb-6">
                     🔑 This platform is invite-only. Enter your invite code to complete sign up.
                 </p>
 
@@ -115,7 +115,7 @@ const OAuthCallback = () => {
                         value={inviteCode}
                         onChange={e => setInviteCode(e.target.value.toUpperCase())}
                         required
-                        className="w-full bg-gray-800 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-500 outline-none focus:border-blue-500 font-mono tracking-[0.3em] text-center uppercase text-lg"
+                        className="w-full bg-[var(--theme-surface-2)] border border-[var(--theme-border)] rounded-xl px-4 py-3 text-white placeholder-gray-500 outline-none focus:border-blue-500 font-mono tracking-[0.3em] text-center uppercase text-lg"
                     />
                     <button
                         type="submit"

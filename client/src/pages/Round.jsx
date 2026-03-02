@@ -16,11 +16,11 @@ const Round = () => {
     }, [roundId]);
 
     if (!round) {
-        return <p className="p-6 text-gray-500">Loading round...</p>;
+        return <p className="p-6 text-[var(--theme-text-muted)]">Loading round...</p>;
     }
 
     return (
-        <div className="min-h-screen bg-gray-950 text-white p-6">
+        <div className="min-h-screen bg-[var(--theme-bg)] text-white p-6">
             {/* Back link */}
             <Link
                 to={`/company/${id}`}
@@ -47,8 +47,8 @@ const Round = () => {
 
             {/* fallback */}
             {!['aptitude', 'dsa', 'ai_interview', 'technical_mcq'].includes(round.round_type) && (
-                <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-                    <p className="text-gray-400">This round type is coming soon!</p>
+                <div className="bg-[var(--theme-surface)] border border-[var(--theme-border)] rounded-xl p-6">
+                    <p className="text-[var(--theme-text-secondary)]">This round type is coming soon!</p>
                 </div>
             )}
         </div>

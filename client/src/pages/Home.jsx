@@ -77,13 +77,12 @@ const Home = () => {
     const [hasMore, setHasMore] = useState(false);
     const [totalCount, setTotalCount] = useState(0);
 
-    const [tab, setTab] = useState('all'); // 'all' | 'ymca' | 'off'
+    const [tab, setTab] = useState('all'); // all, ymca, off
     const [search, setSearch] = useState('');
     const [sortBy, setSortBy] = useState('popular'); // 'popular', 'newest', 'az'
-    const [isLight, setIsLight] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const profileRef = useRef(null);
-    const { user, logout } = useAuth();
+    const { user, logout, aiEnabled, isLight, toggleTheme } = useAuth();
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -95,25 +94,6 @@ const Home = () => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
-
-    // Theme initialization
-    useEffect(() => {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme === 'light') {
-            setIsLight(true);
-        }
-    }, []);
-
-    // Theme toggle effect
-    useEffect(() => {
-        if (isLight) {
-            document.documentElement.classList.add('light');
-            localStorage.setItem('theme', 'light');
-        } else {
-            document.documentElement.classList.remove('light');
-            localStorage.setItem('theme', 'dark');
-        }
-    }, [isLight]);
 
     const fetchCompanies = async (pageNum = 1, isLoadMore = false) => {
         if (pageNum === 1) setLoading(true);
@@ -177,8 +157,8 @@ const Home = () => {
                     <div className="flex items-center gap-3 sm:gap-6">
                         {/* Theme Toggle */}
                         <button
-                            onClick={() => setIsLight(!isLight)}
-                            className="p-1.5 rounded-xl hover:bg-[var(--theme-surface-2)] text-[var(--theme-text-secondary)] border border-transparent hover:border-[var(--theme-border)] transition-all focus:outline-none"
+                            onClick={toggleTheme}
+                            className="p-1.5 rounded-xl hover:bg-[var(--theme-surface-2)] text-[var(--theme-text-secondary)] border border-transparent hover:border-[var(--theme-border)] transition-all focus:outline-none cursor-pointer"
                             aria-label="Toggle theme"
                         >
                             {isLight ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
@@ -382,7 +362,7 @@ const Home = () => {
                         <a href="#" className="hover:text-[var(--theme-text-primary)] transition-colors">Contact</a>
                     </div>
 
-                    <p className="text-xs font-medium text-[var(--theme-text-muted)] mt-4">© 2024 INTERV. All rights reserved. Built for high-performance careers.</p>
+                    <p className="text-xs font-medium text-[var(--theme-text-muted)] mt-4">© 2026 INTERV. All rights reserved. Built for high-performance careers.</p>
                 </div>
             </footer>
 

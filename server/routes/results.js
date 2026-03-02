@@ -28,6 +28,12 @@ router.post('/save', auth, async (req, res) => {
             chat_history: chat_history || [],
         });
 
+        // Deduct 1 credit if this was a Quick Interview (no round_id)
+        if (!round_id) {
+            const User = require('../models/User');
+            await User.findByIdAndUpdate(req.user, { $inc: { credits: -1 } });
+        }
+
         console.log('✅ Saved result ID:', result._id);
         res.status(201).json({ message: 'Result saved successfully', result_id: result._id });
     } catch (error) {

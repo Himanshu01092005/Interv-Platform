@@ -7,15 +7,15 @@ const PLATFORM_ICONS = {
     HackerRank: { icon: '🟩', color: 'text-green-500', label: 'HackerRank' },
     Codeforces: { icon: '🔵', color: 'text-blue-400', label: 'CF' },
     YouTube: { icon: '🔴', color: 'text-red-400', label: 'YouTube' },
-    Article: { icon: '📄', color: 'text-gray-400', label: 'Article' },
-    Other: { icon: '🔗', color: 'text-gray-400', label: 'Link' },
+    Article: { icon: '📄', color: 'text-[var(--theme-text-secondary)]', label: 'Article' },
+    Other: { icon: '🔗', color: 'text-[var(--theme-text-secondary)]', label: 'Link' },
 };
 
 const DIFFICULTY_STYLE = {
     Easy: 'text-green-400 border-green-500/40 bg-green-500/10',
     Medium: 'text-yellow-400 border-yellow-500/40 bg-yellow-500/10',
     Hard: 'text-red-400 border-red-500/40 bg-red-500/10',
-    'N/A': 'text-gray-400 border-gray-500/40 bg-gray-500/10',
+    'N/A': 'text-[var(--theme-text-secondary)] border-gray-500/40 bg-gray-500/10',
 };
 
 /**
@@ -71,15 +71,15 @@ const ResourceSheet = ({ companyId, companyName }) => {
 
     if (loading) {
         return (
-            <div className="py-10 text-center text-gray-500 text-sm">Loading practice sheet...</div>
+            <div className="py-10 text-center text-[var(--theme-text-muted)] text-sm">Loading practice sheet...</div>
         );
     }
 
     if (resources.length === 0) {
         return (
-            <div className="py-16 text-center border border-dashed border-gray-700 rounded-2xl">
+            <div className="py-16 text-center border border-dashed border-[var(--theme-border-strong)] rounded-2xl">
                 <p className="text-4xl mb-3">📋</p>
-                <p className="text-gray-400 font-medium">No resources yet for {companyName}</p>
+                <p className="text-[var(--theme-text-secondary)] font-medium">No resources yet for {companyName}</p>
                 <p className="text-gray-600 text-sm mt-1">Admin will add curated problems and links soon</p>
             </div>
         );
@@ -89,7 +89,7 @@ const ResourceSheet = ({ companyId, companyName }) => {
         <div>
             {/* Progress bar */}
             <div className="mb-6">
-                <div className="flex justify-between text-sm text-gray-400 mb-1">
+                <div className="flex justify-between text-sm text-[var(--theme-text-secondary)] mb-1">
                     <span>Progress</span>
                     <span className="font-semibold text-white">{doneCount} / {totalCount} done</span>
                 </div>
@@ -108,8 +108,8 @@ const ResourceSheet = ({ companyId, companyName }) => {
                     return (
                         <div key={sectionName}>
                             <div className="flex items-center justify-between mb-2">
-                                <h3 className="font-semibold text-sm text-gray-300">{sectionName}</h3>
-                                <span className="text-xs text-gray-500">{secDone}/{items.length}</span>
+                                <h3 className="font-semibold text-sm text-[var(--theme-text-secondary)]">{sectionName}</h3>
+                                <span className="text-xs text-[var(--theme-text-muted)]">{secDone}/{items.length}</span>
                             </div>
                             <div className="space-y-1">
                                 {items.map(r => {
@@ -120,13 +120,13 @@ const ResourceSheet = ({ companyId, companyName }) => {
                                             key={r._id}
                                             className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all ${isDone
                                                 ? 'border-green-500/20 bg-green-500/5'
-                                                : 'border-gray-700/60 bg-gray-800/30 hover:bg-gray-700/30'
+                                                : 'border-[var(--theme-border-strong)]/60 bg-[var(--theme-surface-2)]/30 hover:bg-gray-700/30'
                                                 }`}
                                         >
                                             {/* Checkbox */}
                                             <button
                                                 onClick={() => toggleDone(r._id)}
-                                                className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all cursor-pointer ${isDone ? 'border-green-500 bg-green-500' : 'border-gray-600'
+                                                className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all cursor-pointer ${isDone ? 'border-green-500 bg-green-500' : 'border-[var(--theme-border)]'
                                                     }`}
                                             >
                                                 {isDone && <span className="text-white text-xs">✓</span>}
@@ -140,7 +140,7 @@ const ResourceSheet = ({ companyId, companyName }) => {
                                                 href={r.url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className={`flex-1 text-sm font-medium hover:text-blue-300 transition-colors ${isDone ? 'line-through text-gray-500' : 'text-gray-200'
+                                                className={`flex-1 text-sm font-medium hover:text-blue-300 transition-colors ${isDone ? 'line-through text-[var(--theme-text-muted)]' : 'text-[var(--theme-text-primary)]'
                                                     }`}
                                             >
                                                 {r.title}
@@ -148,7 +148,7 @@ const ResourceSheet = ({ companyId, companyName }) => {
 
                                             {/* Topic tag */}
                                             {r.topic && (
-                                                <span className="hidden sm:inline text-xs text-gray-500 bg-gray-700/50 px-2 py-0.5 rounded-full">
+                                                <span className="hidden sm:inline text-xs text-[var(--theme-text-muted)] bg-gray-700/50 px-2 py-0.5 rounded-full">
                                                     {r.topic}
                                                 </span>
                                             )}

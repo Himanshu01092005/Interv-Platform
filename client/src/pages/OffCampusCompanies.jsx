@@ -44,17 +44,17 @@ const OffCampusCompanies = () => {
     });
 
     return (
-        <div className="min-h-screen bg-gray-950 text-white px-4 py-10">
+        <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-text-primary)] px-4 py-10">
             <div className="max-w-[1400px] mx-auto">
 
                 {/* Header */}
                 <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
-                        <Link to="/" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+                        <Link to="/" className="text-sm text-[var(--theme-text-muted)] hover:text-[var(--theme-text-secondary)] transition-colors">
                             ← Back to Home
                         </Link>
                         <h1 className="text-3xl font-bold mt-3">🏢 Off-Campus Companies</h1>
-                        <p className="text-gray-400 mt-1">
+                        <p className="text-[var(--theme-text-secondary)] mt-1">
                             Hiring process, skills, salary &amp; practice interviews for top tech companies
                         </p>
                     </div>
@@ -63,7 +63,7 @@ const OffCampusCompanies = () => {
                         placeholder="🔍 Search company or type..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-blue-500 w-full md:w-64 transition-colors"
+                        className="bg-[var(--theme-surface-2)] border border-[var(--theme-border-strong)] rounded-xl px-4 py-2.5 text-sm text-[var(--theme-text-primary)] placeholder-[var(--theme-text-muted)] outline-none focus:border-blue-500 w-full md:w-64 transition-colors"
                     />
                 </div>
 
@@ -75,7 +75,7 @@ const OffCampusCompanies = () => {
                             onClick={() => setFilter(badge)}
                             className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all cursor-pointer ${filter === badge
                                 ? 'bg-blue-600 border-blue-500 text-white'
-                                : 'border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-200'
+                                : 'border-[var(--theme-border-strong)] text-[var(--theme-text-secondary)] hover:border-gray-500 hover:text-[var(--theme-text-primary)]'
                                 }`}
                         >
                             {badge}
@@ -85,7 +85,7 @@ const OffCampusCompanies = () => {
 
                 {/* Loading */}
                 {loading && (
-                    <div className="text-center py-20 text-gray-500">Loading companies...</div>
+                    <div className="text-center py-20 text-[var(--theme-text-muted)]">Loading companies...</div>
                 )}
 
                 {/* Company Grid */}
@@ -95,25 +95,31 @@ const OffCampusCompanies = () => {
                             <Link
                                 key={company._id}
                                 to={`/off-campus/${company._id}`}
-                                className={`group relative bg-gradient-to-br ${company.color || 'from-gray-700/20 to-gray-600/20'} border ${company.border || 'border-gray-600/30'} rounded-2xl p-6 hover:scale-[1.02] transition-all duration-200 cursor-pointer`}
+                                className={`group relative bg-gradient-to-br ${company.color || 'from-gray-700/20 to-gray-600/20'} border ${company.border || 'border-[var(--theme-border)]/30'} rounded-2xl p-6 hover:scale-[1.02] transition-all duration-200 cursor-pointer`}
                             >
                                 {/* Badge */}
                                 {company.badge && (
-                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border border-current/20 ${company.badge_color || 'bg-gray-500/20 text-gray-400'}`}>
+                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border border-current/20 ${company.badge_color || 'bg-gray-500/20 text-[var(--theme-text-secondary)]'}`}>
                                         {company.badge}
                                     </span>
                                 )}
 
                                 {/* Company name */}
                                 <div className="flex items-center gap-3 mt-3 mb-2">
-                                    <span className="text-3xl">{company.icon || '🏢'}</span>
+                                    {company.logo ? (
+                                        <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center p-2 border border-white/10 shrink-0">
+                                            <img src={company.logo} alt={company.name} className="w-full h-full object-contain" />
+                                        </div>
+                                    ) : (
+                                        <span className="text-3xl shrink-0">{company.icon || '🏢'}</span>
+                                    )}
                                     <h2 className="text-xl font-bold">{company.name}</h2>
                                 </div>
 
                                 {/* Meta */}
                                 <div className="flex flex-wrap gap-2 mb-3">
                                     {company.location && (
-                                        <span className="text-xs text-gray-400 bg-gray-800/50 px-2 py-0.5 rounded-full">
+                                        <span className="text-xs text-[var(--theme-text-secondary)] bg-[var(--theme-surface-2)]/50 px-2 py-0.5 rounded-full">
                                             📍 {company.location}
                                         </span>
                                     )}
@@ -124,12 +130,12 @@ const OffCampusCompanies = () => {
                                     )}
                                 </div>
 
-                                <p className="text-sm text-gray-400 line-clamp-2 mb-4">{company.description}</p>
+                                <p className="text-sm text-[var(--theme-text-secondary)] line-clamp-2 mb-4">{company.description}</p>
 
                                 {/* Bottom row */}
                                 <div className="flex items-center justify-between">
                                     {company.difficulty ? (
-                                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${difficultyStyle[company.difficulty] || 'text-gray-400 bg-gray-500/10 border-gray-500/30'}`}>
+                                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${difficultyStyle[company.difficulty] || 'text-[var(--theme-text-secondary)] bg-gray-500/10 border-gray-500/30'}`}>
                                             {company.difficulty.toUpperCase()}
                                         </span>
                                     ) : <span />}

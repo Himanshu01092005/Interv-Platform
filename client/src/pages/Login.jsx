@@ -7,7 +7,7 @@ import Logo from '../assets/Logo.png';
 // ─── Reusable input field ───
 const Field = ({ label, ...props }) => (
     <div>
-        <label className="block text-xs font-medium text-gray-400 mb-1.5 ml-0.5">{label}</label>
+        <label className="block text-xs font-medium text-[var(--theme-text-secondary)] mb-1.5 ml-0.5">{label}</label>
         <input
             {...props}
             className="w-full bg-white/[0.06] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 outline-none focus:border-indigo-500/70 focus:bg-white/[0.09] transition-all duration-200"
@@ -68,7 +68,7 @@ const Login = () => {
                 {/* Heading */}
                 <div className="mb-6">
                     <h1 className="text-2xl font-bold text-white">Welcome back</h1>
-                    <p className="text-gray-500 text-sm mt-1">Sign in to continue your prep</p>
+                    <p className="text-[var(--theme-text-muted)] text-sm mt-1">Sign in to continue your prep</p>
                 </div>
 
                 {/* Error */}
@@ -107,7 +107,7 @@ const Login = () => {
 
                 {/* Google */}
                 <a href={`${import.meta.env.VITE_API_URL}/auth/google`}
-                    className="flex items-center justify-center gap-3 w-full bg-white/[0.05] border border-white/10 rounded-xl py-3 hover:bg-white/[0.10] hover:border-white/20 transition-all duration-200 text-sm font-medium text-gray-300 cursor-pointer">
+                    className="flex items-center justify-center gap-3 w-full bg-white/[0.05] border border-white/10 rounded-xl py-3 hover:bg-white/[0.10] hover:border-white/20 transition-all duration-200 text-sm font-medium text-[var(--theme-text-secondary)] cursor-pointer">
                     <svg width="18" height="18" viewBox="0 0 48 48">
                         <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.2l6.8-6.8C35.8 2.3 30.2 0 24 0 14.8 0 6.9 5.4 3 13.3l7.9 6.1C12.7 13.4 17.9 9.5 24 9.5z" />
                         <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17z" />
@@ -123,7 +123,7 @@ const Login = () => {
                 </p>
 
                 {/* Register link */}
-                <p className="text-center text-sm text-gray-500 mt-6">
+                <p className="text-center text-sm text-[var(--theme-text-muted)] mt-6">
                     No account?{' '}
                     <Link to="/register" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
                         Register here

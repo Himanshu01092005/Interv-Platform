@@ -6,7 +6,7 @@ import Logo from '../assets/Logo.png';
 
 const Field = ({ label, hint, ...props }) => (
     <div>
-        <label className="block text-xs font-medium text-gray-400 mb-1.5 ml-0.5">{label}</label>
+        <label className="block text-xs font-medium text-[var(--theme-text-secondary)] mb-1.5 ml-0.5">{label}</label>
         <input
             {...props}
             className="w-full bg-white/[0.06] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 outline-none focus:border-indigo-500/70 focus:bg-white/[0.09] transition-all duration-200"
@@ -66,7 +66,7 @@ const Register = () => {
 
                 <div className="mb-6">
                     <h1 className="text-2xl font-bold text-white">Create account</h1>
-                    <p className="text-gray-500 text-sm mt-1">Invite-only — ask Himanshu for your code</p>
+                    <p className="text-[var(--theme-text-muted)] text-sm mt-1">Invite-only — ask Himanshu for your code</p>
                 </div>
 
                 {error && (
@@ -108,7 +108,7 @@ const Register = () => {
                     </button>
                 </form>
 
-                <p className="text-center text-sm text-gray-500 mt-6">
+                <p className="text-center text-sm text-[var(--theme-text-muted)] mt-6">
                     Already have an account?{' '}
                     <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
                         Sign in

@@ -216,21 +216,21 @@ const DSARound = ({ round }) => {
                     {/* Examples */}
                     {problem.examples.map((ex, i) => (
                         <div key={i} className="bg-gray-50 rounded-lg p-4 border border-gray-100">
-                            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">
+                            <p className="text-xs font-bold text-[var(--theme-text-muted)] uppercase tracking-wide mb-3">
                                 Example {i + 1}
                             </p>
                             <div className="space-y-1.5 text-sm font-mono">
                                 <p>
-                                    <span className="text-gray-400">Input: </span>
+                                    <span className="text-[var(--theme-text-secondary)]">Input: </span>
                                     <span className="text-gray-800 font-semibold">{ex.input}</span>
                                 </p>
                                 <p>
-                                    <span className="text-gray-400">Output: </span>
+                                    <span className="text-[var(--theme-text-secondary)]">Output: </span>
                                     <span className="text-gray-800 font-semibold">{ex.output}</span>
                                 </p>
                             </div>
                             {ex.explanation && (
-                                <p className="text-gray-500 text-xs mt-2 pt-2 border-t border-gray-200">
+                                <p className="text-[var(--theme-text-muted)] text-xs mt-2 pt-2 border-t border-gray-200">
                                     💡 {ex.explanation}
                                 </p>
                             )}
@@ -239,11 +239,11 @@ const DSARound = ({ round }) => {
 
                     {/* Constraints */}
                     <div>
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Constraints</p>
+                        <p className="text-xs font-bold text-[var(--theme-text-muted)] uppercase tracking-wide mb-2">Constraints</p>
                         <ul className="space-y-1.5">
                             {problem.constraints.map((c, i) => (
                                 <li key={i} className="text-sm text-gray-600 font-mono flex items-start gap-2">
-                                    <span className="text-gray-400">•</span> {c}
+                                    <span className="text-[var(--theme-text-secondary)]">•</span> {c}
                                 </li>
                             ))}
                         </ul>
@@ -263,14 +263,14 @@ const DSARound = ({ round }) => {
                                 <div className="w-3 h-3 rounded-full bg-[#febc2e]"></div>
                                 <div className="w-3 h-3 rounded-full bg-[#28c840]"></div>
                             </div>
-                            <span className="text-xs text-gray-400 font-mono">solution.js</span>
+                            <span className="text-xs text-[var(--theme-text-secondary)] font-mono">solution.js</span>
                         </div>
                         <div className="flex items-center gap-2">
                             {/* Language Selector */}
                             <select
                                 value={language}
                                 onChange={(e) => setLanguage(e.target.value)}
-                                className="text-xs bg-[#3c3c3c] text-gray-300 border border-[#555] rounded px-2 py-1 outline-none cursor-pointer"
+                                className="text-xs bg-[#3c3c3c] text-[var(--theme-text-secondary)] border border-[#555] rounded px-2 py-1 outline-none cursor-pointer"
                             >
                                 <option value="javascript">JavaScript</option>
                                 <option value="python">Python</option>
@@ -322,7 +322,7 @@ const DSARound = ({ round }) => {
                 <div className="flex-[3] bg-[#1e1e1e] rounded-xl overflow-hidden flex flex-col shadow-lg">
                     {/* Terminal Header */}
                     <div className="px-4 py-2 bg-[#252526] border-b border-[#3c3c3c] flex items-center gap-2">
-                        <span className="text-xs text-gray-400 font-mono">■ Terminal</span>
+                        <span className="text-xs text-[var(--theme-text-secondary)] font-mono">■ Terminal</span>
                         {isRunning && (
                             <span className="text-xs text-yellow-400 animate-pulse">Running...</span>
                         )}
@@ -330,7 +330,7 @@ const DSARound = ({ round }) => {
 
                     {/* Terminal Output */}
                     <div className="flex-1 p-4 overflow-y-auto">
-                        <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap leading-5">
+                        <pre className="text-xs text-[var(--theme-text-secondary)] font-mono whitespace-pre-wrap leading-5">
                             {output || '// Click "Run" to execute your code via Judge0, or "Submit" to submit.'}
                         </pre>
                     </div>
