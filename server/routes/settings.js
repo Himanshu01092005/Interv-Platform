@@ -9,7 +9,7 @@ const admin = require('../middleware/isAdmin');
 // @access  Public
 router.get('/public', async (req, res) => {
     try {
-        const settings = await Setting.find({ key: { $in: ['ai_enabled'] } });
+        const settings = await Setting.find({ key: { $in: ['ai_enabled', 'senior_advice_enabled'] } });
 
         const settingsMap = {};
         settings.forEach(s => settingsMap[s.key] = s.value);
@@ -17,6 +17,9 @@ router.get('/public', async (req, res) => {
         // Default to true if not found in db
         if (settingsMap['ai_enabled'] === undefined) {
             settingsMap['ai_enabled'] = true;
+        }
+        if (settingsMap['senior_advice_enabled'] === undefined) {
+            settingsMap['senior_advice_enabled'] = true;
         }
 
         res.json(settingsMap);

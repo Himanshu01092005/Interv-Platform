@@ -82,7 +82,7 @@ const Home = () => {
     const [sortBy, setSortBy] = useState('popular'); // 'popular', 'newest', 'az'
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const profileRef = useRef(null);
-    const { user, logout, aiEnabled, isLight, toggleTheme } = useAuth();
+    const { user, logout, aiEnabled, seniorAdviceEnabled, isLight, toggleTheme } = useAuth();
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -151,7 +151,9 @@ const Home = () => {
                         <Link to="/off-campus" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">Off-Campus</Link>
                         <Link to="/history" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">History</Link>
                         <Link to="/quick-interview" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">Mock Interview</Link>
-                        <Link to="/senior-advice" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">Senior Advice</Link>
+                        {seniorAdviceEnabled && (
+                            <Link to="/senior-advice" className="text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">Senior Advice</Link>
+                        )}
                     </nav>
 
                     {/* Right: Actions & User */}
@@ -393,10 +395,12 @@ const Home = () => {
                     <span className="material-symbols-outlined text-2xl">mic</span>
                     <span className="text-[10px] font-medium">Mock</span>
                 </Link>
-                <Link to="/senior-advice" className="flex flex-col items-center gap-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">
-                    <span className="material-symbols-outlined text-2xl">tips_and_updates</span>
-                    <span className="text-[10px] font-medium">Advice</span>
-                </Link>
+                {seniorAdviceEnabled && (
+                    <Link to="/senior-advice" className="flex flex-col items-center gap-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors">
+                        <span className="material-symbols-outlined text-2xl">tips_and_updates</span>
+                        <span className="text-[10px] font-medium">Advice</span>
+                    </Link>
+                )}
             </div>
         </div>
     );

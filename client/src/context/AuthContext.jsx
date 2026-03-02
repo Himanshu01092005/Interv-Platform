@@ -13,6 +13,7 @@ export const AuthProvider = ({ children }) => {
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [loading, setLoading] = useState(true);
     const [aiEnabled, setAiEnabled] = useState(true);
+    const [seniorAdviceEnabled, setSeniorAdviceEnabled] = useState(true);
     const [isLight, setIsLight] = useState(false);
 
     // Initialize Theme
@@ -22,6 +23,20 @@ export const AuthProvider = ({ children }) => {
             setIsLight(true);
             document.documentElement.classList.add('light');
         }
+    }, []);
+
+    // Load global settings
+    useEffect(() => {
+        const loadSettings = async () => {
+            try {
+                const res = await axios.get(`${import.meta.env.VITE_API_URL}/settings/public`);
+                setAiEnabled(res.data.ai_enabled ?? true);
+                setSeniorAdviceEnabled(res.data.senior_advice_enabled ?? true);
+            } catch (err) {
+                console.error('Failed to load settings in AuthContext:', err);
+            }
+        };
+        loadSettings();
     }, []);
 
     const toggleTheme = () => {
@@ -93,6 +108,7 @@ export const AuthProvider = ({ children }) => {
                 isAuthenticated: !!user,
                 loading,
                 aiEnabled,
+                seniorAdviceEnabled,
                 isLight,
                 toggleTheme,
                 login,

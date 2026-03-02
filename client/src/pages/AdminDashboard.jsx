@@ -14,6 +14,7 @@ const AdminDashboard = () => {
 
     // ---- Settings state ----
     const [aiEnabled, setAiEnabled] = useState(true);
+    const [seniorAdviceEnabled, setSeniorAdviceEnabled] = useState(true);
     const [settingsLoading, setSettingsLoading] = useState(false);
 
     // ---- Add Company modal state ----
@@ -53,6 +54,7 @@ const AdminDashboard = () => {
         try {
             const res = await axios.get(`${import.meta.env.VITE_API_URL}/settings/public`);
             setAiEnabled(res.data.ai_enabled ?? true);
+            setSeniorAdviceEnabled(res.data.senior_advice_enabled ?? true); // Fetch senior advice setting
         } catch (err) {
             console.error('Failed to load settings:', err);
         }
@@ -69,6 +71,21 @@ const AdminDashboard = () => {
             setAiEnabled(res.data.value);
         } catch (err) {
             alert('Failed to update AI setting');
+        }
+        setSettingsLoading(false);
+    };
+
+    const handleToggleSeniorAdvice = async () => {
+        setSettingsLoading(true);
+        try {
+            const res = await axios.put(`${import.meta.env.VITE_API_URL}/settings/admin`, {
+                key: 'senior_advice_enabled',
+                value: !seniorAdviceEnabled,
+                description: 'Global toggle for Senior Advice feature'
+            }, authHeaders);
+            setSeniorAdviceEnabled(res.data.value);
+        } catch (err) {
+            alert('Failed to update Senior Advice setting');
         }
         setSettingsLoading(false);
     };
@@ -248,6 +265,24 @@ const AdminDashboard = () => {
                                 >
                                     <span
                                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${aiEnabled ? 'translate-x-6' : 'translate-x-1'}`}
+                                    />
+                                </button>
+                            </div>
+
+                            <div className="flex items-center justify-between py-4 border-t border-[var(--theme-border)]">
+                                <div>
+                                    <p className="font-semibold text-white">Senior Advice</p>
+                                    <p className="text-sm text-[var(--theme-text-secondary)] mt-1">
+                                        Enable or disable the global Senior Advice navigation and page.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={handleToggleSeniorAdvice}
+                                    disabled={settingsLoading}
+                                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-gray-900 ${seniorAdviceEnabled ? 'bg-green-500' : 'bg-gray-600'} disabled:opacity-50 cursor-pointer shrink-0`}
+                                >
+                                    <span
+                                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${seniorAdviceEnabled ? 'translate-x-6' : 'translate-x-1'}`}
                                     />
                                 </button>
                             </div>
