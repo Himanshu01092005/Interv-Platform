@@ -1,4 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
+import Landing from './pages/Landing';
 import Home from './pages/Home';
 import Company from './pages/Company';
 import Round from './pages/Round';
@@ -22,6 +24,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
 function App() {
+    const { isAuthenticated } = useAuth();
+
     return (
         <Routes>
             {/* Public routes */}
@@ -53,7 +57,7 @@ function App() {
             <Route path="/followed-companies" element={<ProtectedRoute><FollowedCompanies /></ProtectedRoute>} />
 
             {/* Protected routes — require login */}
-            <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+            <Route path="/" element={isAuthenticated ? <ProtectedRoute><Home /></ProtectedRoute> : <Landing />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/company/:id" element={<ProtectedRoute><Company /></ProtectedRoute>} />
             <Route path="/company/:id/round/:roundId" element={<ProtectedRoute><Round /></ProtectedRoute>} />

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import Logo from '../assets/Logo.png';
+import Logo from '../assets/Pokecut_1772436376369.png';
 
 const Field = ({ label, hint, ...props }) => (
     <div>
@@ -60,8 +60,10 @@ const Register = () => {
                 style={{ boxShadow: '0 0 0 1px rgba(255,255,255,0.08), 0 32px 64px rgba(0,0,0,0.5)' }}>
 
                 {/* Logo */}
-                <div className="flex justify-center mb-8">
-                    <img src={Logo} alt="Interv" className="h-9 object-contain" />
+                <div className="flex justify-center mb-6">
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[var(--theme-surface-2)] shadow-lg shadow-indigo-500/10">
+                        <img src={Logo} alt="Interv" className="w-8 h-8 object-contain drop-shadow" />
+                    </div>
                 </div>
 
                 <div className="mb-6">
